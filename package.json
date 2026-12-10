@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "NODE_ENV=development node --watch --import remix/node-tsx server.ts",
+    "dev": "NODE_ENV=development bun server.ts",
     "hmr": "NODE_ENV=development node hmr.ts",
-    "start": "NODE_ENV=production node --import remix/node-tsx server.ts",
+    "start": "NODE_ENV=production bun server.ts",
     "test": "NODE_ENV=test remix test",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint",
@@ -17,6 +17,7 @@
     "remix": "^3.4.0"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
     "@types/node": "latest",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",

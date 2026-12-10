@@ -26,13 +26,12 @@ let shuttingDown = false;
 
 async function shutdown() {
   if (shuttingDown) {
-    await server.stop(true);
-    return;
+    process.exit(0);
   }
 
   shuttingDown = true;
 
-  if (process.env.NODE_ENV === "development") {
+  if (process.env.NODE_ENV !== "production") {
     await server.stop(true);
   } else {
     let timeout = setTimeout(() => {
@@ -51,6 +50,8 @@ async function shutdown() {
     console.error("Failed to close asset server:", error);
     process.exitCode = 1;
   }
+
+  process.exit(process.exitCode ?? 0);
 }
 
 process.on("SIGINT", () => {
