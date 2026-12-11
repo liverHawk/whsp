@@ -2,6 +2,7 @@ import { createController } from "remix/router";
 
 import { assets } from "../assets.ts";
 import { routes } from "../routes.ts";
+import { Iwsp } from "./iwsp/iwsp.tsx";
 import { HomePage } from "./home-page.tsx";
 
 export default createController(routes, {
@@ -11,6 +12,9 @@ export default createController(routes, {
     },
     home(context) {
       return context.render(<HomePage />);
+    },
+    iwsp(context) {
+      return context.render(<Iwsp />);
     },
   },
 });

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "NODE_ENV=development bun server.ts",
+    "dev:hot": "NODE_ENV=development bun --watch server.ts",
     "hmr": "NODE_ENV=development node hmr.ts",
     "start": "NODE_ENV=production bun server.ts",
     "test": "NODE_ENV=test remix test",

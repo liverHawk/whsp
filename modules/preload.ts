@@ -32,12 +32,12 @@ type Hooks = {
   resolve?: (
     specifier: string,
     context: ResolveContext,
-    nextResolve: (specifier: string, context?: Partial<ResolveContext>) => ResolveResult
+    nextResolve: (specifier: string, context?: Partial<ResolveContext>) => ResolveResult,
   ) => ResolveResult;
   load?: (
     url: string,
     context: LoadContext,
-    nextLoad: (url: string, context?: Partial<LoadContext>) => LoadResult
+    nextLoad: (url: string, context?: Partial<LoadContext>) => LoadResult,
   ) => LoadResult;
 };
 
@@ -64,7 +64,10 @@ function installBunPlugin() {
         };
 
         // デフォルトの解決処理（チェーンの終端）
-        const defaultResolve = (specifier: string, ctx?: Partial<ResolveContext>): ResolveResult => {
+        const defaultResolve = (
+          specifier: string,
+          ctx?: Partial<ResolveContext>,
+        ): ResolveResult => {
           const parentPath = ctx?.parentURL ? fileURLToPath(ctx.parentURL) : args.resolveDir;
           const resolvedPath = Bun.resolveSync(specifier, parentPath);
           return { url: pathToFileURL(resolvedPath).href };
