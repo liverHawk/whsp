@@ -1,0 +1,63 @@
+h1 {
+  color: red;
+}
+
+.member {
+  display: flex;
+  gap: 5px;
+}
+
+header {
+  div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+}
+
+main {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.demospace {
+  border: 4px blue dotted;
+  width: 95lvw;
+  height: fit-content;
+  padding: 10px;
+  margin: auto;
+}
+
+#graph {
+  border: 3px black solid;
+  width: 200px;
+  height: 40px;
+}
+
+.member-info {
+  p, h3 {
+    margin: 0;
+  }
+}
+
+.member-info > div, .member-point > div > p {
+  margin: 0;
+}
+
+.rank {
+  width: 5lvw;
+  text-align: center;
+  align-self: center;
+}
+
+.badge {
+  border: 2px solid #ff9500;
+  background-color: #ffd000;
+  border-radius: 4px;
+}
+
+.sub > p {
+  color: gray;
+}
