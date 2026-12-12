@@ -6,27 +6,53 @@ export function RankListItem(
 ) {
   return () => {
     const { member, top } = handle.props;
-    const rankTier = member.rank <= 3 ? `is-rank-${member.rank}` : "";
+    const isTop3 = member.rank <= 3;
+    const rankTier = isTop3 ? `is-rank-${member.rank}` : "";
+    const diffFromFirst = top.score - member.score;
+
     return (
       <article className={`member-point ${rankTier}`.trim()}>
         <div className="member">
           <div className="rank-col">
             <p className="rank">{member.rank}</p>
           </div>
-          <img alt={member.room.name} src={member.room.image_url} className="rank-image" />
+
+          <div className="rank-avatar-wrap">
+            <img alt={member.room.name} src={member.room.image_url} className="rank-image" />
+            {member.room.is_live && <span className="rank-live-dot" aria-label="配信中" />}
+          </div>
+
           <div className="member-info">
             <div className="member-badges">
-              {member.rank === 1 && <span className="badge badge-top">TOP</span>}
-              {member.rank <= 3 && <span className="badge badge-podium">TOP 3</span>}
+              <span className="badge badge-confirmed">最終順位: {member.rank}位 確定</span>
+              {isTop3 && <span className="badge badge-podium">🏆 入賞</span>}
+              {member.room.is_live && <span className="badge badge-live">● LIVE</span>}
             </div>
-            <h3 className="member-name">{member.room.name}</h3>
+
+            <div className="member-name-row">
+              <h3 className="member-name">{member.room.name}</h3>
+              <a
+                href={`https://www.showroom-live.com/r/${member.room.url_key}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="member-ext-link"
+                title="SHOWROOMで開く"
+                aria-label={`${member.room.name}をSHOWROOMで開く`}
+              >
+                ↗
+              </a>
+            </div>
+
             <div className="member sub">
-              <p>フォロワー {member.room.follower_num.toLocaleString("ja-JP")}</p>
-              <p>ID: {member.room.id}</p>
+              <p>👥 {member.room.follower_num.toLocaleString("ja-JP")} フォロワー</p>
+              <span className="sh-dot-sep">•</span>
+              <p className="member-id">ID: {member.room.id}</p>
             </div>
           </div>
         </div>
+
         <hr className="member-divider" />
+
         <div className="member-score-col">
           <p className="score-label">最終確定スコア</p>
           <p className="score-value">
@@ -35,7 +61,8 @@ export function RankListItem(
           </p>
           {member.rank > 1 && (
             <p className="score-diff">
-              1位と -{(top.score - member.score).toLocaleString("ja-JP")} pt
+              1位と{" "}
+              <span className="score-diff-num">-{diffFromFirst.toLocaleString("ja-JP")} pt</span>
             </p>
           )}
         </div>

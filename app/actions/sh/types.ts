@@ -27,13 +27,13 @@ export interface ShowroomGiftRankingResponse {
 
 export interface ScoreHistorySnapshot {
   timestamp: number; // スコアがこの値になった時刻 (JST)
-  lastCheckedTimestamp: number; // 最後に同一スコアを確認した時刻
-  timeLabel: string; // 開始JST時刻 "14:26"
-  lastTimeLabel: string; // 最新JST時刻 "14:35"
-  unchangedMinutes: number; // 同一スコアの継続分数 (例: 10)
-  scores: Record<number, number>; // roomId -> score
-  names: Record<number, string>;  // roomId -> name
-  ranks: Record<number, number>;  // roomId -> rank
+  lastCheckedTimestamp?: number; // 最後に同一スコアを確認した時刻
+  timeLabel?: string; // 開始JST時刻 "14:26"
+  lastTimeLabel?: string; // 最新JST時刻 "14:35"
+  unchangedMinutes?: number; // 同一スコアの継続分数 (例: 10)
+  scores: Readonly<Record<string, number>>; // roomId -> score
+  names?: Readonly<Record<string, string>>; // roomId -> name
+  ranks?: Readonly<Record<string, number>>; // roomId -> rank
 }
 
 export interface RoomDurationInfo {
