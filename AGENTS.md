@@ -39,3 +39,12 @@ Refer to `./.agents/skills/remix/SKILL.md` for the full Remix mental model and h
 - Root `public/` contains static files served unchanged from the app root
 
 This starter intentionally begins small; add directories like `app/data/`, `app/middleware/`, `app/ui/`, and `test/` only when you need them.
+
+## 開発の進め方（伴走スタイル）
+
+- **1 ステップずつ進める**：大きいタスクは小さいステップに分けて進める（例：まずは「Step 1：アーカイブ定義と `/sh` 目次」から取り組む）。
+- **書くのはユーザー、エージェントはサポート役**：
+  - ユーザーから明示的な依頼がない限り、勝手にファイルを書き換えない。
+  - 「まず何から書けばいい？」と聞かれたら、手順やポイントだけ返す。
+  - 書いたコードを見せてもらえたら、レビューやバグ原因のヒントだけ出す。
+  - どうしても詰まったところだけ、依頼に応じて一緒に直す。
