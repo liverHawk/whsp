@@ -396,7 +396,9 @@ select {
   border: 1px solid var(--sh-border);
   border-radius: var(--sh-radius-md);
   padding: 20px 18px 18px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .member-top3:hover {
@@ -791,7 +793,10 @@ select {
   font-size: 0.76rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sh-zoom-btn.is-on {
@@ -831,7 +836,9 @@ select {
   padding: 4px 9px;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sh-window-btn.is-active {
@@ -872,7 +879,10 @@ select {
   border: 1px solid var(--sh-border);
   background: var(--sh-surface-subtle);
   color: var(--sh-text-muted);
-  transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .sh-preset-btn:active {
@@ -939,7 +949,9 @@ select {
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .sh-room-chip:hover {

@@ -4,11 +4,11 @@
 
 ユーザーからの要件確定を受けて、SHOWROOM ランキング機能（`/sh` 配下）を以下の 3 系統の役割に整理し、**バックエンド単一ポーラー（5 秒間隔・キャッシュなし）＋ SSE Push 配信** と **ビルド時静的固定アーカイブ** を両立する構成を設計する。
 
-| パス | 役割 | データソース / レンダリング方式 |
-| --- | --- | --- |
-| `/sh` | **目次ページ** | 開催中ライブ（`/sh/live`）と過去シーズン一覧（`/sh/:season`）へのリンク集 |
-| `/sh/live` | **開催中イベントのリアルタイムランキング** | バックエンドが 5 秒間隔・キャッシュなしで SHOWROOM API を取得 → 加工 → SSE (`/sh/live/stream`) でフロントへ Push 更新 |
-| `/sh/:season` | **過去シーズンのアーカイブ** | **ビルド時に静的 HTML として固定生成**（外部 API 通信なし・SSR 負荷ゼロ） |
+| パス          | 役割                                       | データソース / レンダリング方式                                                                                       |
+| ------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `/sh`         | **目次ページ**                             | 開催中ライブ（`/sh/live`）と過去シーズン一覧（`/sh/:season`）へのリンク集                                             |
+| `/sh/live`    | **開催中イベントのリアルタイムランキング** | バックエンドが 5 秒間隔・キャッシュなしで SHOWROOM API を取得 → 加工 → SSE (`/sh/live/stream`) でフロントへ Push 更新 |
+| `/sh/:season` | **過去シーズンのアーカイブ**               | **ビルド時に静的 HTML として固定生成**（外部 API 通信なし・SSR 負荷ゼロ）                                             |
 
 ---
 
@@ -28,6 +28,7 @@
   - **Railway**: GitHub 連携だけで自動デプロイでき、管理画面が直感的で導入が一番楽。Bun 対応もスムーズ。
 
 ### 参考：Cloudflare Workers を使わない理由（現時点）
+
 - Cloudflare Workers は静的配信やエッジ性能が優秀だが、通常の Workers はリクエストをまたぐ常駐ポーラーを持てず、長時間 SSE にも制約があるため、実現するには **Durable Objects** の導入とサーバーアダプターの書き換えが必要になる。
 - まずは **Fly.io または Railway** でシンプルに立ち上げ、将来的に同時接続数が数千人規模になった段階で Cloudflare Workers + Durable Objects（あるいはフロント前に Cloudflare CDN を挟む構成）へ拡張するのが最も現実的。
 
@@ -75,10 +76,10 @@ flowchart TB
 import { get, route } from "remix/routes";
 
 export const showroomRoutes = route({
-  index: get("/"),            // /sh -> 目次ページ
-  live: get("/live"),         // /sh/live -> リアルタイムランキング
+  index: get("/"), // /sh -> 目次ページ
+  live: get("/live"), // /sh/live -> リアルタイムランキング
   liveStream: get("/live/stream"), // /sh/live/stream -> SSE エンドポイント
-  show: get("/:season"),      // /sh/:season -> 静的アーカイブ
+  show: get("/:season"), // /sh/:season -> 静的アーカイブ
 });
 ```
 
@@ -161,6 +162,7 @@ Remix 3 の `app/assets.ts` は `NODE_ENV=production` 時にフィンガープ�
 ※現在は設計段階のため、ファイルは一切編集していません。
 
 ### 1. アーカイブ定義 & 静的生成
+
 - #### [NEW] `app/actions/sh/data/archives.ts`
   - 過去シーズンのメタデータ・確定データレジストリ（既存の `finalArchive.ts` を登録）
 - #### [NEW] `scripts/prerender-archives.ts`
@@ -169,6 +171,7 @@ Remix 3 の `app/assets.ts` は `NODE_ENV=production` 時にフィンガープ�
   - `"build:archives": "NODE_ENV=production bun scripts/prerender-archives.ts"` スクリプト追加
 
 ### 2. バックエンド 5 秒ポーラー & ルート・SSE
+
 - #### [NEW] `app/actions/sh/server/live-ranking-store.ts`
   - 5 秒間隔・キャッシュなし（`no-store` + `&_t=`）の単一ポーラー、データ軽量化・差分計算・履歴保持・SSE 購読管理
 - #### [MODIFY] `app/actions/sh/routes.ts`
@@ -179,6 +182,7 @@ Remix 3 の `app/assets.ts` は `NODE_ENV=production` 時にフィンガープ�
   - `shutdown()` に `liveRankingStore.stopAll()` を組み込み、SSE 接続を綺麗にクローズ
 
 ### 3. UI（目次・ライブ画面・共有コンポーネント）
+
 - #### [MODIFY] `app/actions/sh/index.tsx`
   - `/sh` 目次ページ（開催中 `/sh/live` カード ＋ `archives.ts` からの過去シーズン一覧）
 - #### [NEW] `app/actions/sh/live.tsx`
@@ -195,6 +199,7 @@ Remix 3 の `app/assets.ts` は `NODE_ENV=production` 時にフィンガープ�
 ## Verification Plan（実装後）
 
 ### Automated Tests
+
 - `npm test`（`remix test`）
   - `live-ranking-store.ts`: 5 秒間隔直列ポーリング、`cache: "no-store"` + `_t` 付与、不要フィールド除去、差分/継続時間計算、エラー時フォールバックの単体テスト
   - ルーティングテスト: `/sh`、`/sh/live`、`/sh/live/stream`（SSE ヘッダー・イベント配信・`AbortController` 切断）、`/sh/<valid-season>`、`/sh/<unknown-season>` (404)
@@ -202,6 +207,7 @@ Remix 3 の `app/assets.ts` は `NODE_ENV=production` 時にフィンガープ�
 - `npm run typecheck` および `npm run lint`
 
 ### Manual Verification
+
 - `npm run hmr` で起動し、以下をブラウザで確認：
   1. `/sh` から `/sh/live` およびアーカイブ `/sh/:season` へ遷移できること
   2. `/sh/live` で DevTools の Network (EventStream) に 5 秒間隔で更新イベントが届き、画面がリロードなしで更新されること

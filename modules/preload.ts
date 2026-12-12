@@ -1,6 +1,6 @@
 // preload.ts
 import { plugin } from "bun";
-import * as nodeModule from "node:module";
+// import * as nodeModule from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 

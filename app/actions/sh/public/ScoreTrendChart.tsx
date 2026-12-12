@@ -166,17 +166,17 @@ export const ScoreTrendChart = clientEntry(
 
       const is1v2Selected = Boolean(
         rank1Item &&
-          rank2Item &&
-          selectedRoomIds.length === 2 &&
-          selectedRoomIds.includes(rank1Item.room_id) &&
-          selectedRoomIds.includes(rank2Item.room_id),
+        rank2Item &&
+        selectedRoomIds.length === 2 &&
+        selectedRoomIds.includes(rank1Item.room_id) &&
+        selectedRoomIds.includes(rank2Item.room_id),
       );
       const is3v4Selected = Boolean(
         rank3Item &&
-          rank4Item &&
-          selectedRoomIds.length === 2 &&
-          selectedRoomIds.includes(rank3Item.room_id) &&
-          selectedRoomIds.includes(rank4Item.room_id),
+        rank4Item &&
+        selectedRoomIds.length === 2 &&
+        selectedRoomIds.includes(rank3Item.room_id) &&
+        selectedRoomIds.includes(rank4Item.room_id),
       );
       const isTop3Selected =
         selectedRoomIds.length === 3 &&
@@ -248,9 +248,7 @@ export const ScoreTrendChart = clientEntry(
               <div>
                 <div className="sh-chart-title-row">
                   <h2 className="sh-chart-title">スコア推移グラフ</h2>
-                  {isFinalResult && (
-                    <span className="sh-chart-badge is-final">最終確定推移</span>
-                  )}
+                  {isFinalResult && <span className="sh-chart-badge is-final">最終確定推移</span>}
                   <span className="sh-chart-badge is-neutral">折れ線型 (JST)</span>
                   {hasScoreVariation ? (
                     <span className="sh-chart-badge is-live">
@@ -262,9 +260,7 @@ export const ScoreTrendChart = clientEntry(
                   )}
                 </div>
                 <div className="sh-chart-meta">
-                  <span className="sh-chart-meta-pill">
-                    現在同一スコア継続: {unchangedMin}分間
-                  </span>
+                  <span className="sh-chart-meta-pill">現在同一スコア継続: {unchangedMin}分間</span>
                   <span className="sh-dot-sep">•</span>
                   <span>変動ポイント数: {history.length} 箇所</span>
                   <span className="sh-dot-sep">•</span>
@@ -432,9 +428,7 @@ export const ScoreTrendChart = clientEntry(
             (is3v4Selected && rank3Item && rank4Item)) && (
             <div className={`sh-vs-banner ${is1v2Selected ? "is-1v2" : "is-3v4"}`}>
               <span className="sh-vs-title">
-                {is1v2Selected
-                  ? "1位 vs 2位（首位攻防戦）"
-                  : "3位 vs 4位（表彰台ボーダー攻防戦）"}
+                {is1v2Selected ? "1位 vs 2位（首位攻防戦）" : "3位 vs 4位（表彰台ボーダー攻防戦）"}
               </span>
               <span className="sh-vs-diff">
                 最終スコア差:{" "}

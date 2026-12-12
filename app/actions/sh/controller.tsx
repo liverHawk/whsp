@@ -1,6 +1,6 @@
 import { createController } from "remix/router";
 
-import { routes } from "../../routes.ts"
+import { routes } from "../../routes.ts";
 import { IndexPage } from "./index.tsx";
 import { ShowPage } from "./show.tsx";
 
@@ -11,7 +11,7 @@ export default createController(routes.sh, {
     },
     show(context) {
       let { season } = context.params;
-      return context.render(<ShowPage season={season}/>)
-    }
-  }
+      return context.render(<ShowPage season={season} />);
+    },
+  },
 });

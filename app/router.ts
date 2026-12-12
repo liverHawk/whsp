@@ -20,4 +20,4 @@ declare module "remix" {
 }
 
 router.map(routes, controller);
-router.map(routes.sh, shController)
+router.map(routes.sh, shController);

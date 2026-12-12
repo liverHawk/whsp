@@ -5,5 +5,5 @@ export const routes = route({
   assets: get("/assets/*path"),
   home: "/",
   iwsp: "/iwsp",
-  sh: route("/sh", showroomRoutes)
+  sh: route("/sh", showroomRoutes),
 });
