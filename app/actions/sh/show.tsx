@@ -1,17 +1,21 @@
-import { FINAL_CONFIRMED_DATA, FINAL_HISTORY_DATA } from "./data/finalArchive.ts";
+import type { Handle } from "remix/component";
+import { routes } from "../../routes.ts";
+import type { ShArchive } from "./data/archives.ts";
 import { Document } from "../document.tsx";
 import { ResultPanel } from "./ui/Result.tsx";
 import { RankList } from "./ui/RankList.tsx";
 import { ScoreTrendChart } from "./public/ScoreTrendChart.tsx";
 
-export function ShowPage(/*handle: Handle<{ season: string }>*/) {
-  const { ranking_list: ranking, total_score: totalScore } = FINAL_CONFIRMED_DATA.data;
-  const firstScore = ranking[0]?.score ?? 0;
-
+export function ShowPage(handle: Handle<{ archive: ShArchive }>) {
   return () => {
+    const { archive } = handle.props;
+    const { confirmedData, historyData } = archive;
+    const { ranking_list: ranking, total_score: totalScore } = confirmedData.data;
+    const firstScore = ranking[0]?.score ?? 0;
+
     return (
       <Document
-        title="SHOWROOM ギフトランキング"
+        title={archive.title}
         head={<link rel="stylesheet" href="/sh/app.css" />}
       >
         <div className="sh-page">
@@ -26,17 +30,20 @@ export function ShowPage(/*handle: Handle<{ season: string }>*/) {
                 </div>
                 <div className="sh-title-group">
                   <div className="sh-title-row">
-                    <h1 className="sh-title">SHOWROOM ギフトランキング</h1>
+                    <h1 className="sh-title">{archive.title}</h1>
                     <span className="sh-status-pill is-final">🏆 最終結果 (確定)</span>
                   </div>
                   <div className="sh-meta-row">
-                    <p className="sh-meta-text">確定日時: 2026/09/24 22:01 (JST)</p>
+                    <p className="sh-meta-text">確定日時: {archive.confirmedAtLabel}</p>
                     <span className="sh-status-pill is-stopped">外部API停止・DB削除完了</span>
                   </div>
                 </div>
               </div>
 
               <div className="sh-actions">
+                <a href={routes.sh.index.href()} className="sh-btn">
+                  ← アーカイブ一覧
+                </a>
                 <button type="button" className="sh-btn is-active">
                   📈 推移グラフ 表示中
                 </button>
@@ -60,11 +67,11 @@ export function ShowPage(/*handle: Handle<{ season: string }>*/) {
             <ResultPanel ranking={ranking} />
 
             <ScoreTrendChart
-              history={FINAL_HISTORY_DATA}
+              history={historyData}
               rankingList={ranking}
-              lastUpdatedLabel="22:01:00 (JST)"
-              currentUnchangedMinutes={1}
-              isFinalResult={true}
+              lastUpdatedLabel={archive.lastUpdatedLabel}
+              currentUnchangedMinutes={confirmedData.currentUnchangedMinutes}
+              isFinalResult={confirmedData.isFinalResult}
             />
 
             <section id="filter-toolbar" className="sh-toolbar">

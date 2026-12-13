@@ -1,7 +1,81 @@
+import { routes } from "../../routes.ts";
+import { Document } from "../document.tsx";
+import { SH_ARCHIVES } from "./data/archives.ts";
+
 export function IndexPage() {
   return () => (
-    <>
-      <p>This is index page.</p>
-    </>
+    <Document
+      title="SHOWROOM ギフトランキング アーカイブ"
+      head={<link rel="stylesheet" href="/sh/app.css" />}
+    >
+      <div className="sh-page">
+        <header className="sh-header">
+          <div className="sh-header-inner">
+            <div className="sh-brand">
+              <div className="sh-brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M2 18h20l-2-11-5 4-3-6-3 6-5-4-2 11z" />
+                  <path d="M2 21h20" />
+                </svg>
+              </div>
+              <div className="sh-title-group">
+                <div className="sh-title-row">
+                  <h1 className="sh-title">SHOWROOM ギフトランキング</h1>
+                  <span className="sh-status-pill is-final">アーカイブ一覧</span>
+                </div>
+                <div className="sh-meta-row">
+                  <p className="sh-meta-text">過去の確定済みイベント結果を選択してください</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main className="sh-main">
+          <section className="sh-archive-section" aria-label="アーカイブ一覧">
+            <ul className="sh-archive-list">
+              {SH_ARCHIVES.map((archive) => {
+                const ranking = archive.confirmedData.data.ranking_list;
+                const totalScore = archive.confirmedData.data.total_score;
+                const first = ranking[0];
+
+                return (
+                  <li key={archive.slug} className="sh-archive-item">
+                    <a
+                      href={routes.sh.show.href({ season: archive.slug })}
+                      className="sh-archive-card"
+                    >
+                      <div className="sh-archive-card-head">
+                        <span className="sh-archive-slug">{archive.slug}</span>
+                        <span className="sh-status-pill is-stopped">最終確定</span>
+                      </div>
+                      <h2 className="sh-archive-title">{archive.title}</h2>
+                      <p className="sh-archive-meta">確定日時: {archive.confirmedAtLabel}</p>
+
+                      <dl className="sh-archive-stats">
+                        <div>
+                          <dt>総獲得スコア</dt>
+                          <dd>{totalScore.toLocaleString("ja-JP")} pt</dd>
+                        </div>
+                        <div>
+                          <dt>参加ルーム</dt>
+                          <dd>{ranking.length} ルーム</dd>
+                        </div>
+                        {first && (
+                          <div>
+                            <dt>第1位</dt>
+                            <dd>{first.room.name}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </main>
+      </div>
+    </Document>
   );
 }
