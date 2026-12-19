@@ -7,6 +7,7 @@
     "dev:hot": "NODE_ENV=development bun --watch server.ts",
     "hmr": "NODE_ENV=development node hmr.ts",
     "start": "NODE_ENV=production bun server.ts",
+    "build": "NODE_ENV=production bun scripts/build.ts",
     "test": "NODE_ENV=test remix test",
     "typecheck": "tsrs --noEmit",
     "lint": "oxlint",

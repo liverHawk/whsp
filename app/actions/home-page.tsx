@@ -1,290 +1,235 @@
-// Delete this file and put your own home page in app/actions/controller.tsx
-import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
+import { routes } from "../routes.ts";
 import { Document } from "./document.tsx";
-import { PromptButton } from "./public/prompt-button.tsx";
-
-const PROMPTS = [
-  "I want to build a simple headless Shopify store, what does Remix have available to help scaffold this?",
-  "Add a sqlite database with a users table and scaffold a signup flow",
-  "Make a copy to clipboard component that confirms to the user it was copied then resets after a few seconds",
-  "Add compression middleware",
-];
-
-const SOCIAL_LINKS = [
-  {
-    href: "https://github.com/remix-run/remix",
-    label: "GitHub",
-    icon: "github",
-    viewBox: "0 0 20 19.67",
-  },
-  { href: "https://x.com/remix_run", label: "X", icon: "x", viewBox: "0 0 18.33 16.57" },
-  {
-    href: "https://www.youtube.com/@Remix-Run",
-    label: "YouTube",
-    icon: "youtube",
-    viewBox: "0 0 20 14.07",
-  },
-  {
-    href: "https://discord.gg/xwx7mMzVkA",
-    label: "Discord",
-    icon: "discord",
-    viewBox: "0 0 20 15.24",
-  },
-];
+import { SH_ARCHIVES } from "./sh/data/archives.ts";
 
 export function HomePage() {
-  return () => (
-    <Document
-      head={
-        <>
-          <link
-            rel="preload"
-            href="/remix-wordmark.svg"
-            as="image"
-            type="image/svg+xml"
-            fetchPriority="high"
-          />
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-          <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap"
-            fetchPriority="high"
-          />
-        </>
-      }
-    >
-      <main
-        mix={css({
-          "--surface-0": "#dee2e6",
-          "--surface-3": "#f0f4f7",
-          "--surface-4": "#f7fbff",
-          "--text-primary": "#313539",
-          "--text-tertiary": "#94989c",
-          "--brand-blue": "#2dacf9",
-          "@media (prefers-color-scheme: dark)": {
-            "--surface-0": "#1e2226",
-            "--surface-3": "#313539",
-            "--surface-4": "#363a3e",
-            "--text-primary": "#dee2e6",
-          },
-          "& *, & *::before, & *::after": { boxSizing: "border-box" },
-          padding: "48px 24px",
-          minHeight: "100vh",
-          background: "var(--surface-0)",
-          color: "var(--text-primary)",
-          font: "14px/1.5 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace",
-          WebkitFontSmoothing: "antialiased",
-          display: "grid",
-          placeItems: "center",
-        })}
-      >
-        <div
-          mix={css({
-            width: "100%",
-            maxWidth: "820px",
-            display: "grid",
-            justifyItems: "center",
-            gap: "72px",
-          })}
-        >
-          <section
-            aria-label="Welcome"
-            mix={css({ display: "grid", justifyItems: "center", gap: "36px", width: "100%" })}
-          >
-            <p
-              mix={css({
-                margin: 0,
-                fontWeight: 700,
-                lineHeight: 1.33,
-                textTransform: "uppercase",
-                letterSpacing: "0.1em",
-              })}
-            >
-              Welcome to
-            </p>
-            <img
-              src="/remix-wordmark.svg"
-              alt="Remix"
-              width={820}
-              height={73}
-              fetchPriority="high"
-              mix={css({ width: "100%", height: "auto", display: "block" })}
-            />
-          </section>
-
-          <section
-            aria-label="Getting started"
-            mix={css({
-              display: "flex",
-              gap: "16px",
-              justifyContent: "center",
-              "@media (max-width: 720px)": { flexDirection: "column", width: "100%" },
-            })}
-          >
-            <div mix={[cardStyle, css({ flex: "none" })]}>
-              <h2 mix={cardHeaderStyle}>Get started</h2>
-              <ul mix={css({ listStyle: "none", margin: 0, padding: 0, width: "100%" })}>
-                <li>
-                  <CardLink
-                    href="https://docs.remix.run"
-                    icon="atom"
-                    viewBox="0 0 17.5 17.5"
-                    label="Remix Docs"
-                  />
-                </li>
-                <li>
-                  <CardLink
-                    href="https://discord.gg/xwx7mMzVkA"
-                    icon="discord-face"
-                    viewBox="0 0 25.5 19.4"
-                    label="Join Discord"
-                  />
-                </li>
-              </ul>
-            </div>
-
-            <div
-              mix={[
-                cardStyle,
-                css({
-                  width: "540px",
-                  justifyContent: "center",
-                  "@media (max-width: 720px)": { width: "100%" },
-                }),
-              ]}
-            >
-              <h2 mix={cardHeaderStyle}>Coding with AI?</h2>
-              <div mix={css({ width: "100%" })}>
-                <p mix={css({ margin: 0, padding: "0 16px 16px", lineHeight: 1.67 })}>
-                  Navigate to this project folder using your preferred AI-powered tool, and try
-                  copying any of these prompts into the agent chat:
-                </p>
-                {PROMPTS.map((text) => (
-                  <PromptButton key={text} text={text} />
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <footer mix={css({ display: "grid", justifyItems: "center", gap: "10px" })}>
-            <div mix={css({ display: "flex", gap: "24px", alignItems: "center" })}>
-              <svg
-                role="img"
-                aria-label="Remix"
-                viewBox="0 0 163 16"
-                mix={css({
-                  display: "block",
-                  height: "8px",
-                  width: "calc(8px * 163 / 16)",
-                  opacity: 0.55,
-                })}
-              >
-                <use href="/welcome-icons.svg#footer-wordmark" />
-              </svg>
-              <nav
-                aria-label="Remix social links"
-                mix={css({
-                  display: "flex",
-                  gap: "16px",
-                  color: "var(--text-tertiary)",
-                  "& a": {
-                    width: "20px",
-                    height: "20px",
-                    display: "inline-flex",
-                    color: "inherit",
-                    transition: "color 150ms ease",
-                  },
-                  "& a:hover, & a:focus-visible": {
-                    color: "var(--text-primary)",
-                    outline: "none",
-                  },
-                  "& svg": { width: "100%", height: "100%", display: "block" },
-                })}
-              >
-                {SOCIAL_LINKS.map((link) => (
-                  <a key={link.href} href={link.href} aria-label={link.label}>
-                    <svg viewBox={link.viewBox} aria-hidden="true">
-                      <use href={`/welcome-icons.svg#${link.icon}`} />
-                    </svg>
-                  </a>
-                ))}
-              </nav>
-            </div>
-            <div
-              mix={css({
-                display: "grid",
-                gap: "12px",
-                fontSize: "10px",
-                lineHeight: 1.6,
-                letterSpacing: "0.05em",
-                color: "var(--text-tertiary)",
-                textAlign: "center",
-                "& p": { margin: 0, whiteSpace: "nowrap" },
-              })}
-            >
-              <p>DOCS AND EXAMPLES LICENSED UNDER MIT</p>
-              <p>&copy;2026 SHOPIFY, INC.</p>
-            </div>
-          </footer>
-        </div>
-      </main>
-    </Document>
-  );
-}
-
-const cardStyle = css({
-  background: "var(--surface-3)",
-  borderRadius: "20px",
-  padding: "32px 16px 16px",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: "32px",
-});
-
-const cardHeaderStyle = css({
-  margin: 0,
-  width: "100%",
-  padding: "0 16px",
-  fontSize: "14px",
-  fontWeight: 700,
-  textTransform: "uppercase",
-  letterSpacing: "0.1em",
-});
-
-function CardLink(handle: Handle<{ href: string; icon: string; viewBox: string; label: string }>) {
   return () => {
-    let { href, icon, viewBox, label } = handle.props;
+    const latestArchive = SH_ARCHIVES[0];
 
     return (
-      <a
-        href={href}
-        mix={css({
-          display: "flex",
-          gap: "16px",
-          alignItems: "center",
-          padding: "16px",
-          borderRadius: "12px",
-          color: "inherit",
-          textDecoration: "none",
-          whiteSpace: "nowrap",
-          transition: "background-color 150ms ease, color 150ms ease",
-          "&:hover, &:focus-visible": {
-            background: "var(--surface-4)",
-            color: "var(--brand-blue)",
-            outline: "none",
-          },
-          "& svg": { flex: "none", width: "20px", height: "20px", marginRight: "4px" },
-        })}
+      <Document
+        title="WHSP Archive"
+        head={
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link
+              rel="stylesheet"
+              href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
+            />
+          </>
+        }
       >
-        <svg viewBox={viewBox} aria-hidden="true">
-          <use href={`/welcome-icons.svg#${icon}`} />
-        </svg>
-        {label}
-      </a>
+        <main
+          mix={css({
+            "--bg": "#f4f6fa",
+            "--surface": "#ffffff",
+            "--surface-subtle": "#f8fafc",
+            "--text": "#0f172a",
+            "--text-muted": "#475569",
+            "--text-subtle": "#64748b",
+            "--border": "#e2e8f0",
+            "--accent": "#2563eb",
+            "--accent-soft": "rgba(37, 99, 235, 0.1)",
+            "--accent-border": "rgba(37, 99, 235, 0.28)",
+            "--shadow-sm": "0 1px 2px rgba(15, 23, 42, 0.05)",
+            "--shadow-md": "0 10px 28px -10px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04)",
+            "@media (prefers-color-scheme: dark)": {
+              "--bg": "#0b0e14",
+              "--surface": "#131823",
+              "--surface-subtle": "#1a2130",
+              "--text": "#f1f5f9",
+              "--text-muted": "#cbd5e1",
+              "--text-subtle": "#94a3b8",
+              "--border": "rgba(148, 163, 184, 0.16)",
+              "--accent": "#60a5fa",
+              "--accent-soft": "rgba(96, 165, 250, 0.14)",
+              "--accent-border": "rgba(96, 165, 250, 0.34)",
+              "--shadow-sm": "0 1px 2px rgba(0, 0, 0, 0.35)",
+              "--shadow-md": "0 12px 30px -10px rgba(0, 0, 0, 0.55)",
+            },
+            "& *, & *::before, & *::after": { boxSizing: "border-box" },
+            minHeight: "100svh",
+            padding: "48px 20px 64px",
+            backgroundColor: "var(--bg)",
+            backgroundImage:
+              "radial-gradient(ellipse 80% 45% at 50% -10%, var(--accent-soft), transparent 70%)",
+            color: "var(--text)",
+            fontFamily:
+              "'Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', system-ui, -apple-system, sans-serif",
+            lineHeight: 1.6,
+            WebkitFontSmoothing: "antialiased",
+            display: "grid",
+            placeItems: "center",
+          })}
+        >
+          <div
+            mix={css({
+              width: "100%",
+              maxWidth: "760px",
+              display: "grid",
+              gap: "32px",
+            })}
+          >
+            <header mix={css({ display: "grid", gap: "10px", textAlign: "center" })}>
+              <p
+                mix={css({
+                  margin: 0,
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: "var(--accent)",
+                })}
+              >
+                WHITE SCORPION Unofficial Archive
+              </p>
+              <h1
+                mix={css({
+                  margin: 0,
+                  fontSize: "clamp(1.75rem, 4vw, 2.5rem)",
+                  fontWeight: 700,
+                  letterSpacing: "-0.02em",
+                  lineHeight: 1.2,
+                })}
+              >
+                WHSP Archive
+              </h1>
+              <p
+                mix={css({
+                  margin: 0,
+                  fontSize: "0.95rem",
+                  color: "var(--text-muted)",
+                })}
+              >
+                イベント記録・SHOWROOM ギフトランキングのアーカイブ一覧
+              </p>
+            </header>
+
+            <section
+              aria-label="コンテンツ一覧"
+              mix={css({
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "16px",
+              })}
+            >
+              <a href={routes.sh.index.href()} mix={cardStyle}>
+                <span mix={badgeStyle}>SHOWROOM</span>
+                <h2 mix={cardTitleStyle}>ギフトランキング アーカイブ</h2>
+                <p mix={cardDescStyle}>
+                  過去の確定済みランキング結果とスコア推移グラフをまとめて確認できます。
+                </p>
+                {latestArchive && (
+                  <p mix={cardMetaStyle}>
+                    最新: {latestArchive.slug}（{latestArchive.confirmedAtLabel}）
+                  </p>
+                )}
+              </a>
+
+              <a href={routes.iwsp.href()} mix={cardStyle}>
+                <span mix={badgeStyle}>EVENT</span>
+                <h2 mix={cardTitleStyle}>IWSP 特設ページ</h2>
+                <p mix={cardDescStyle}>
+                  2026年5月30日開催イベントのスケジュール・特典・メモのアーカイブ。
+                </p>
+                <p mix={cardMetaStyle}>2026/05/30 (土)</p>
+              </a>
+            </section>
+
+            {latestArchive && (
+              <section
+                aria-label="最新アーカイブへのショートカット"
+                mix={css({
+                  display: "flex",
+                  justifyContent: "center",
+                })}
+              >
+                <a
+                  href={routes.sh.show.href({ season: latestArchive.slug })}
+                  mix={css({
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "10px 18px",
+                    borderRadius: "999px",
+                    border: "1px solid var(--accent-border)",
+                    background: "var(--accent-soft)",
+                    color: "var(--accent)",
+                    fontSize: "0.9rem",
+                    fontWeight: 600,
+                    textDecoration: "none",
+                    transition: "transform 150ms ease, opacity 150ms ease",
+                    "&:hover": { transform: "translateY(-1px)", opacity: 0.9 },
+                    "&:focus-visible": { outline: "2px solid var(--accent)", outlineOffset: "2px" },
+                  })}
+                >
+                  最新のランキング（{latestArchive.slug}）を見る →
+                </a>
+              </section>
+            )}
+          </div>
+        </main>
+      </Document>
     );
   };
 }
+
+const cardStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: "10px",
+  padding: "22px",
+  background: "var(--surface)",
+  border: "1px solid var(--border)",
+  borderRadius: "16px",
+  boxShadow: "var(--shadow-sm)",
+  color: "inherit",
+  textDecoration: "none",
+  transition: "border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease",
+  "&:hover": {
+    borderColor: "var(--accent-border)",
+    boxShadow: "var(--shadow-md)",
+    transform: "translateY(-2px)",
+  },
+  "&:focus-visible": {
+    outline: "2px solid var(--accent)",
+    outlineOffset: "2px",
+  },
+});
+
+const badgeStyle = css({
+  alignSelf: "flex-start",
+  padding: "3px 10px",
+  borderRadius: "999px",
+  background: "var(--accent-soft)",
+  border: "1px solid var(--accent-border)",
+  color: "var(--accent)",
+  fontSize: "11px",
+  fontWeight: 700,
+  letterSpacing: "0.06em",
+});
+
+const cardTitleStyle = css({
+  margin: 0,
+  fontSize: "1.12rem",
+  fontWeight: 700,
+  lineHeight: 1.35,
+});
+
+const cardDescStyle = css({
+  margin: 0,
+  fontSize: "0.88rem",
+  color: "var(--text-muted)",
+  flexGrow: 1,
+});
+
+const cardMetaStyle = css({
+  margin: "4px 0 0",
+  paddingTop: "10px",
+  borderTop: "1px solid var(--border)",
+  fontSize: "0.8rem",
+  color: "var(--text-subtle)",
+});
