@@ -161,6 +161,26 @@ async function main() {
   }
 
   console.log(`\nBuild complete: ${pagePaths.length} pages, ${fetchedAssets.size} assets -> dist/`);
+
+  // Bundle Vercel Serverless Function for /sh/live into a single ESM file
+  // so app/**/*.tsx imports are pre-compiled for Node.js runtime.
+  const apiOutDir = path.resolve(process.cwd(), "api");
+  await mkdir(apiOutDir, { recursive: true });
+  const bundleResult = await Bun.build({
+    entrypoints: [path.resolve(process.cwd(), "scripts/sh-live-entry.ts")],
+    outdir: apiOutDir,
+    naming: "sh-live.mjs",
+    target: "node",
+    format: "esm",
+    packages: "external",
+  });
+  if (!bundleResult.success) {
+    for (const log of bundleResult.logs) {
+      console.error(log);
+    }
+    throw new Error("Failed to bundle api/sh-live.mjs");
+  }
+  console.log("[api]   api/sh-live.mjs");
 }
 
 try {

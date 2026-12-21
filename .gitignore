@@ -9,6 +9,7 @@ tmp/
 buf
 *.png
 dist/
+api/sh-live.mjs
 .vercel
 .env.*
 .env
