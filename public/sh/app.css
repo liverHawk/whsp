@@ -445,7 +445,7 @@ select {
 }
 
 .podium-avatar-frame {
-  width: 88px;
+  width: 156px;
   height: 88px;
   border-radius: 16px;
   overflow: hidden;
@@ -454,7 +454,7 @@ select {
 }
 
 .rank-1 .podium-avatar-frame {
-  width: 102px;
+  width: 182px;
   height: 102px;
   border-color: var(--sh-gold-border);
 }
@@ -1382,7 +1382,7 @@ select {
 }
 
 .rank-image {
-  width: 56px;
+  width: 100px;
   height: 56px;
   object-fit: cover;
   border-radius: 10px;
@@ -1589,6 +1589,38 @@ select {
    ========================================================================== */
 .sh-archive-section {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sh-archive-section + .sh-archive-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--sh-border);
+}
+
+.sh-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sh-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--sh-text);
+}
+
+.sh-section-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sh-text-subtle);
+  font-variant-numeric: tabular-nums;
 }
 
 .sh-archive-list {

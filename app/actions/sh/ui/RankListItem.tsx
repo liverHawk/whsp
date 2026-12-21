@@ -1,14 +1,17 @@
 import type { Handle } from "remix/component";
 import type { ShowroomRankingItem } from "../types.ts";
+import { buildShowroomRoomUrl, sanitizeImageUrl } from "./url.ts";
 
 export function RankListItem(
-  handle: Handle<{ member: ShowroomRankingItem; top: ShowroomRankingItem }>,
+  handle: Handle<{ member: ShowroomRankingItem; top: ShowroomRankingItem; isLive?: boolean }>,
 ) {
   return () => {
-    const { member, top } = handle.props;
+    const { member, top, isLive = false } = handle.props;
     const isTop3 = member.rank <= 3;
     const rankTier = isTop3 ? `is-rank-${member.rank}` : "";
     const diffFromFirst = top.score - member.score;
+    const imageUrl = sanitizeImageUrl(member.room.image_url);
+    const roomUrl = buildShowroomRoomUrl(member.room.url_key);
 
     return (
       <article className={`member-point ${rankTier}`.trim()}>
@@ -18,29 +21,33 @@ export function RankListItem(
           </div>
 
           <div className="rank-avatar-wrap">
-            <img alt={member.room.name} src={member.room.image_url} className="rank-image" />
+            {imageUrl && <img alt={member.room.name} src={imageUrl} className="rank-image" />}
             {member.room.is_live && <span className="rank-live-dot" aria-label="配信中" />}
           </div>
 
           <div className="member-info">
             <div className="member-badges">
-              <span className="badge badge-confirmed">最終順位: {member.rank}位 確定</span>
+              <span className="badge badge-confirmed">
+                {isLive ? `現在順位: ${member.rank}位` : `最終順位: ${member.rank}位 確定`}
+              </span>
               {isTop3 && <span className="badge badge-podium">🏆 入賞</span>}
               {member.room.is_live && <span className="badge badge-live">● LIVE</span>}
             </div>
 
             <div className="member-name-row">
               <h3 className="member-name">{member.room.name}</h3>
-              <a
-                href={`https://www.showroom-live.com/r/${member.room.url_key}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="member-ext-link"
-                title="SHOWROOMで開く"
-                aria-label={`${member.room.name}をSHOWROOMで開く`}
-              >
-                ↗
-              </a>
+              {roomUrl && (
+                <a
+                  href={roomUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="member-ext-link"
+                  title="SHOWROOMで開く"
+                  aria-label={`${member.room.name}をSHOWROOMで開く`}
+                >
+                  ↗
+                </a>
+              )}
             </div>
 
             <div className="member sub">
@@ -54,7 +61,7 @@ export function RankListItem(
         <hr className="member-divider" />
 
         <div className="member-score-col">
-          <p className="score-label">最終確定スコア</p>
+          <p className="score-label">{isLive ? "現在スコア" : "最終確定スコア"}</p>
           <p className="score-value">
             {member.score.toLocaleString("ja-JP")}
             <span className="score-unit">pt</span>

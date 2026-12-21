@@ -3,7 +3,8 @@ import { serve } from "remix/node-fetch-server";
 import { assets } from "./app/assets.ts";
 import { router } from "./app/router.ts";
 
-const port = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 44100;
+const parsedPort = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : NaN;
+const port = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 44100;
 const hmrProxyPort = process.env.HMR_PROXY_PORT
   ? Number.parseInt(process.env.HMR_PROXY_PORT, 10)
   : null;

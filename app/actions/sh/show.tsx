@@ -68,7 +68,12 @@ export function ShowPage(handle: Handle<{ archive: ShArchive }>) {
 
             <ScoreTrendChart
               history={historyData}
-              rankingList={ranking}
+              rankingList={ranking.map((item) => ({
+                room_id: item.room_id,
+                rank: item.rank,
+                score: item.score,
+                room: { name: item.room.name },
+              }))}
               lastUpdatedLabel={archive.lastUpdatedLabel}
               currentUnchangedMinutes={confirmedData.currentUnchangedMinutes}
               isFinalResult={confirmedData.isFinalResult}
