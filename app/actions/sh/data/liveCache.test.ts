@@ -140,4 +140,66 @@ describe("getLiveEventSnapshot", () => {
     assert.equal(cuteCached.data.total_score, 1000);
     assert.deepEqual(calledEvents, ["1381", "1382"]);
   });
+
+  it("does not cache failed fetches and allows subsequent retries", async () => {
+    let attempts = 0;
+
+    const options = {
+      ttlMs: 5_000,
+      fetchRanking: async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          throw new Error("temporary network error");
+        }
+        return makeRanking(3000);
+      },
+      save: async () => true,
+      getHistory: async () => [],
+    };
+
+    await assert.rejects(
+      () => getLiveEventSnapshot("1381", options),
+      /temporary network error/,
+    );
+
+    const recovered = await getLiveEventSnapshot("1381", options);
+    assert.equal(attempts, 2);
+    assert.equal(recovered.data.total_score, 3000);
+  });
+
+  it("falls back to empty history when DB fails without failing the response", async () => {
+    let fetchCalls = 0;
+    let clock = 2_000_000;
+    const originalError = console.error;
+    console.error = () => {};
+
+    try {
+      const options = {
+        ttlMs: 5_000,
+        now: () => clock,
+        fetchRanking: async () => {
+          fetchCalls += 1;
+          return makeRanking(4200);
+        },
+        save: async () => {
+          throw new Error("DB down");
+        },
+        getHistory: async () => {
+          throw new Error("should not be reached");
+        },
+      };
+
+      const first = await getLiveEventSnapshot("1381", options);
+      assert.equal(first.data.total_score, 4200);
+      assert.deepEqual(first.history, []);
+
+      // Cached within TTL even when DB fell back
+      clock += 1_000;
+      const second = await getLiveEventSnapshot("1381", options);
+      assert.equal(fetchCalls, 1);
+      assert.deepEqual(second.history, []);
+    } finally {
+      console.error = originalError;
+    }
+  });
 });

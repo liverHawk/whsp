@@ -9,8 +9,8 @@ export function resetSnapshotsTableCache(): void {
 
 export function ensureSnapshotsTable(): Promise<void> {
   if (!tableReady) {
-    tableReady = getDbClient()
-      .batch([
+    tableReady = (async () => {
+      await getDbClient().batch([
         `CREATE TABLE IF NOT EXISTS showroom_snapshots (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           event_id TEXT NOT NULL,
@@ -22,12 +22,11 @@ export function ensureSnapshotsTable(): Promise<void> {
         )`,
         `CREATE INDEX IF NOT EXISTS idx_showroom_snapshots_event_time
           ON showroom_snapshots (event_id, captured_at)`,
-      ])
-      .then(() => undefined)
-      .catch((err) => {
-        tableReady = null;
-        throw err;
-      });
+      ]);
+    })().catch((err) => {
+      tableReady = null;
+      throw err;
+    });
   }
   return tableReady;
 }

@@ -1,6 +1,13 @@
 import { clientEntry, on, type Handle } from "remix/component";
-import { memberList } from "../../iwsp/public/data.ts";
 import type { ScoreHistorySnapshot, ShowroomRankingItem } from "../types.ts";
+import {
+  computeTenMinuteAxis,
+  formatJST,
+  resolveRoomColor,
+  shortenName,
+  shouldFlipTooltipRight,
+  shouldShowPlotDot,
+} from "./scoreTrendUtils.ts";
 
 export interface ScoreTrendChartProps {
   history: readonly ScoreHistorySnapshot[];
@@ -9,23 +16,6 @@ export interface ScoreTrendChartProps {
   currentUnchangedMinutes?: number;
   isFinalResult?: boolean;
 }
-
-const MEMBER_COLOR_MAP: Readonly<Record<string, string>> = Object.fromEntries(
-  memberList.map((member) => [member.name.toUpperCase(), member.color]),
-);
-
-const ROOM_COLORS = [
-  "#6366f1", // Indigo
-  "#ec4899", // Pink
-  "#f59e0b", // Amber
-  "#10b981", // Emerald
-  "#06b6d4", // Cyan
-  "#8b5cf6", // Violet
-  "#f97316", // Orange
-  "#14b8a6", // Teal
-  "#e11d48", // Rose
-  "#64748b", // Slate
-];
 
 type TimeWindow = "all" | "15m" | "30m" | "60m";
 
@@ -36,15 +26,6 @@ interface ChartPoint {
   scores: Record<number, number>;
 }
 
-function formatJST(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-}
-
 function formatYAxis(value: number): string {
   if (value === 0) return "0";
   if (value >= 10000) {
@@ -52,10 +33,6 @@ function formatYAxis(value: number): string {
     return Number.isInteger(man) ? `${man}万` : `${man.toFixed(1)}万`;
   }
   return value.toLocaleString("ja-JP");
-}
-
-function shortenName(name: string): string {
-  return name.replace(/（.*）|\(.*?\)/g, "").trim();
 }
 
 export const ScoreTrendChart = clientEntry(
@@ -77,9 +54,7 @@ export const ScoreTrendChart = clientEntry(
 
       const roomColorMap: Record<number, string> = {};
       rankingList.forEach((item, index) => {
-        const memberKey = shortenName(item.room.name).toUpperCase();
-        roomColorMap[item.room_id] =
-          MEMBER_COLOR_MAP[memberKey] ?? ROOM_COLORS[index % ROOM_COLORS.length];
+        roomColorMap[item.room_id] = resolveRoomColor(item.room.name, index);
       });
 
       const sortedHistory = [...history].sort((a, b) => a.timestamp - b.timestamp);
@@ -203,18 +178,7 @@ export const ScoreTrendChart = clientEntry(
       const plotW = width - padLeft - padRight;
       const plotH = height - padTop - padBottom;
 
-      const TEN_MINUTES_MS = 10 * 60 * 1000;
-      let xMinTs = 0;
-      let xMaxTs = TEN_MINUTES_MS;
-      if (chartData.length > 0) {
-        const firstTs = chartData[0].timestamp;
-        const lastTs = chartData[chartData.length - 1].timestamp;
-        xMinTs = Math.floor(firstTs / TEN_MINUTES_MS) * TEN_MINUTES_MS;
-        xMaxTs = Math.ceil(lastTs / TEN_MINUTES_MS) * TEN_MINUTES_MS;
-        if (xMaxTs <= xMinTs) {
-          xMaxTs = xMinTs + TEN_MINUTES_MS;
-        }
-      }
+      const { xMinTs, xMaxTs, xTicks } = computeTenMinuteAxis(chartData.map((pt) => pt.timestamp));
 
       const getXByTs = (timestamp: number) => {
         const ratio = (timestamp - xMinTs) / Math.max(1, xMaxTs - xMinTs);
@@ -236,25 +200,6 @@ export const ScoreTrendChart = clientEntry(
       const yTicks: number[] = [];
       for (let i = 0; i <= yTickCount; i++) {
         yTicks.push(yMin + ((yMax - yMin) * i) / yTickCount);
-      }
-
-      // X ticks (10-minute boundaries: :00, :10, :20, :30, :40, :50)
-      const xTicks: { timestamp: number; label: string }[] = [];
-      if (chartData.length > 0) {
-        const allTicks: number[] = [];
-        for (let ts = xMinTs; ts <= xMaxTs; ts += TEN_MINUTES_MS) {
-          allTicks.push(ts);
-        }
-        const maxLabels = 9;
-        const step = allTicks.length > maxLabels ? Math.ceil(allTicks.length / maxLabels) : 1;
-        for (let i = 0; i < allTicks.length; i += step) {
-          const ts = allTicks[i];
-          xTicks.push({ timestamp: ts, label: formatJST(ts) });
-        }
-        const lastTickTs = allTicks[allTicks.length - 1];
-        if (xTicks[xTicks.length - 1]?.timestamp !== lastTickTs) {
-          xTicks.push({ timestamp: lastTickTs, label: formatJST(lastTickTs) });
-        }
       }
 
       const activeRooms = rankingList.filter((item) => selectedRoomIds.includes(item.room_id));
@@ -594,9 +539,7 @@ export const ScoreTrendChart = clientEntry(
                         />
                         {coords.map((c, i) => {
                           const isHovered = safeHoveredIndex === c.idx;
-                          const isChanged = i > 0 && coords[i - 1].score !== c.score;
-                          const isEndpoint = i === 0 || i === coords.length - 1;
-                          if (!isHovered && !isChanged && !isEndpoint) return null;
+                          if (!shouldShowPlotDot(coords, i, isHovered)) return null;
                           return (
                             <circle
                               key={c.idx}
@@ -641,43 +584,45 @@ export const ScoreTrendChart = clientEntry(
                 </svg>
 
                 {/* Tooltip */}
-                {hoveredPoint && safeHoveredIndex !== null && (
-                  <div
-                    className="sh-chart-tooltip"
-                    style={{
-                      left:
-                        safeHoveredIndex > chartData.length * 0.62
+                {hoveredPoint && safeHoveredIndex !== null && (() => {
+                  const hoveredX = getX(safeHoveredIndex);
+                  const flipRight = shouldFlipTooltipRight(hoveredX, padLeft, plotW);
+                  return (
+                    <div
+                      className="sh-chart-tooltip"
+                      style={{
+                        left: flipRight
                           ? "auto"
-                          : `${Math.min(72, Math.max(6, (getX(safeHoveredIndex) / width) * 100 + 2))}%`,
-                      right:
-                        safeHoveredIndex > chartData.length * 0.62
-                          ? `${Math.min(72, Math.max(6, ((width - getX(safeHoveredIndex)) / width) * 100 + 2))}%`
+                          : `${Math.min(72, Math.max(6, (hoveredX / width) * 100 + 2))}%`,
+                        right: flipRight
+                          ? `${Math.min(72, Math.max(6, ((width - hoveredX) / width) * 100 + 2))}%`
                           : "auto",
-                    }}
-                  >
-                    <div className="sh-tooltip-time">{hoveredPoint.time} (JST)</div>
-                    <div className="sh-tooltip-list">
-                      {activeRooms.map((room) => {
-                        const score = hoveredPoint.scores[room.room_id];
-                        if (typeof score !== "number") return null;
-                        return (
-                          <div key={room.room_id} className="sh-tooltip-row">
-                            <span className="sh-tooltip-name">
-                              <span
-                                className="sh-room-dot"
-                                style={{ backgroundColor: roomColorMap[room.room_id] }}
-                              />
-                              {shortenName(room.room.name)}
-                            </span>
-                            <span className="sh-tooltip-val">
-                              {score.toLocaleString("ja-JP")} pt
-                            </span>
-                          </div>
-                        );
-                      })}
+                      }}
+                    >
+                      <div className="sh-tooltip-time">{hoveredPoint.time} (JST)</div>
+                      <div className="sh-tooltip-list">
+                        {activeRooms.map((room) => {
+                          const score = hoveredPoint.scores[room.room_id];
+                          if (typeof score !== "number") return null;
+                          return (
+                            <div key={room.room_id} className="sh-tooltip-row">
+                              <span className="sh-tooltip-name">
+                                <span
+                                  className="sh-room-dot"
+                                  style={{ backgroundColor: roomColorMap[room.room_id] }}
+                                />
+                                {shortenName(room.room.name)}
+                              </span>
+                              <span className="sh-tooltip-val">
+                                {score.toLocaleString("ja-JP")} pt
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             )}
 

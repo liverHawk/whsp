@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, it } from "remix/test";
 
 import type { ShowroomGiftRankingResponse } from "../types.ts";
 import { resetDbClient } from "./db.ts";
-import { getScoreHistory, resetSnapshotsTableCache, saveSnapshot } from "./snapshots.ts";
+import {
+  ensureSnapshotsTable,
+  getScoreHistory,
+  resetSnapshotsTableCache,
+  saveSnapshot,
+} from "./snapshots.ts";
 
 function makeRanking(score: number): ShowroomGiftRankingResponse {
   return {
@@ -84,5 +89,71 @@ describe("snapshots (SQLite in-memory)", () => {
     assert.equal(cuteHistory[0].scores["513585"], 1000);
     assert.equal(coolHistory.length, 1);
     assert.equal(coolHistory[0].scores["513585"], 2000);
+  });
+
+  it("returns history sorted ascending by captured_at even if inserted out of order", async () => {
+    await saveSnapshot("1381", makeRanking(3000), 3_000);
+    await saveSnapshot("1381", makeRanking(1000), 1_000);
+    await saveSnapshot("1381", makeRanking(2000), 2_000);
+
+    const history = await getScoreHistory("1381");
+    assert.deepEqual(
+      history.map((h) => h.timestamp),
+      [1_000, 2_000, 3_000],
+    );
+    assert.deepEqual(
+      history.map((h) => h.scores["513585"]),
+      [1000, 2000, 3000],
+    );
+  });
+
+  it("skips duplicate insert when ranking_list order changes but scores are identical", async () => {
+    const roomA = makeRanking(1000).ranking_list[0];
+    const roomB = {
+      ...roomA,
+      room_id: 513586,
+      rank: 2,
+      score: 1000,
+      order_no: 2,
+      room: { ...roomA.room, id: 513586, name: "MOMO （WHITE SCORPION）" },
+    };
+
+    const first = await saveSnapshot(
+      "1381",
+      { total_score: 2000, ranking_list: [roomA, roomB] },
+      1_000,
+    );
+    const reordered = await saveSnapshot(
+      "1381",
+      { total_score: 2000, ranking_list: [roomB, roomA] },
+      2_000,
+    );
+
+    assert.equal(first, true);
+    assert.equal(reordered, false);
+    const history = await getScoreHistory("1381");
+    assert.equal(history.length, 1);
+  });
+
+  it("handles empty ranking_list without throwing", async () => {
+    const saved = await saveSnapshot("1381", { total_score: 0, ranking_list: [] }, 1_000);
+    assert.equal(saved, true);
+
+    const history = await getScoreHistory("1381");
+    assert.equal(history.length, 1);
+    assert.deepEqual(history[0].scores, {});
+  });
+
+  it("retries ensureSnapshotsTable after an initial failure", async () => {
+    resetDbClient();
+    resetSnapshotsTableCache();
+    delete process.env.TURSO_DATABASE_URL;
+
+    await assert.rejects(() => ensureSnapshotsTable(), /TURSO_DATABASE_URL is not set/);
+
+    process.env.TURSO_DATABASE_URL = ":memory:";
+    await ensureSnapshotsTable();
+    const saved = await saveSnapshot("1381", makeRanking(500), 1_000);
+    assert.equal(saved, true);
   });
 });
