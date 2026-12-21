@@ -4,6 +4,10 @@ import type {
   ShowroomRankingItem,
   ShowroomRoom,
 } from "../types.ts";
+import {
+  ARCHIVE_2026_11_CONFIRMED_DATA,
+  ARCHIVE_2026_11_HISTORY_DATA,
+} from "./archive202611.ts";
 import { FINAL_CONFIRMED_DATA, FINAL_HISTORY_DATA } from "./finalArchive.ts";
 
 export interface ConfirmedRankingItem extends Omit<ShowroomRankingItem, "room"> {
@@ -34,6 +38,14 @@ export interface ShArchive {
 }
 
 export const SH_ARCHIVES: readonly ShArchive[] = [
+  {
+    slug: "2026-11",
+    title: "SHOWROOM13周年キャンペーン",
+    confirmedAtLabel: "2026/11/25(水) 21:59 (JST)",
+    lastUpdatedLabel: "21:59:00 (JST)",
+    confirmedData: ARCHIVE_2026_11_CONFIRMED_DATA,
+    historyData: ARCHIVE_2026_11_HISTORY_DATA,
+  },
   {
     slug: "2026-09",
     title: "SHOWROOM ギフトランキング (2026年9月)",

@@ -211,12 +211,19 @@ describe("sh controller", () => {
     }
   });
 
-  it("GET /sh/2026-09 renders archive labels and unknown season returns 404", async () => {
+  it("GET /sh/2026-09 and /sh/2026-11 render archive labels and unknown season returns 404", async () => {
     const archiveRes = await router.fetch(new URL("/sh/2026-09", "http://localhost"));
     assert.equal(archiveRes.status, 200);
     const html = await archiveRes.text();
     assert.match(html, /最終順位: 1位 確定/);
     assert.match(html, /最終確定スコア/);
+
+    const archiveNovRes = await router.fetch(new URL("/sh/2026-11", "http://localhost"));
+    assert.equal(archiveNovRes.status, 200);
+    const novHtml = await archiveNovRes.text();
+    assert.match(novHtml, /SHOWROOM13周年キャンペーン/);
+    assert.match(novHtml, /2026\/11\/25\(水\) 21:59/);
+    assert.match(novHtml, /ALLY/);
 
     const missingRes = await router.fetch(new URL("/sh/unknown-season", "http://localhost"));
     assert.equal(missingRes.status, 404);

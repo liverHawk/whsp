@@ -64,7 +64,10 @@ export function ShowPage(handle: Handle<{ archive: ShArchive }>) {
           </header>
 
           <main className="sh-main">
-            <ResultPanel ranking={ranking} />
+            <ResultPanel
+              ranking={ranking}
+              description={`確定日時: ${archive.confirmedAtLabel}。激戦を戦い抜いた上位メンバーの栄誉を称えます！`}
+            />
 
             <ScoreTrendChart
               history={historyData}
