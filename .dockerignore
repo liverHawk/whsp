@@ -1,0 +1,15 @@
+node_modules/
+db/*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+tmp/
+.DS_Store
+
+buf
+*.png
+dist/
+api/sh-live.mjs
+.vercel
+.env.*
+.env
