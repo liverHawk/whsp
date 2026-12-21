@@ -1,4 +1,5 @@
 import { clientEntry, on, type Handle } from "remix/component";
+import { memberList } from "../../iwsp/public/data.ts";
 import type { ScoreHistorySnapshot, ShowroomRankingItem } from "../types.ts";
 
 export interface ScoreTrendChartProps {
@@ -8,6 +9,10 @@ export interface ScoreTrendChartProps {
   currentUnchangedMinutes?: number;
   isFinalResult?: boolean;
 }
+
+const MEMBER_COLOR_MAP: Readonly<Record<string, string>> = Object.fromEntries(
+  memberList.map((member) => [member.name.toUpperCase(), member.color]),
+);
 
 const ROOM_COLORS = [
   "#6366f1", // Indigo
@@ -72,7 +77,9 @@ export const ScoreTrendChart = clientEntry(
 
       const roomColorMap: Record<number, string> = {};
       rankingList.forEach((item, index) => {
-        roomColorMap[item.room_id] = ROOM_COLORS[index % ROOM_COLORS.length];
+        const memberKey = shortenName(item.room.name).toUpperCase();
+        roomColorMap[item.room_id] =
+          MEMBER_COLOR_MAP[memberKey] ?? ROOM_COLORS[index % ROOM_COLORS.length];
       });
 
       const sortedHistory = [...history].sort((a, b) => a.timestamp - b.timestamp);
@@ -196,9 +203,27 @@ export const ScoreTrendChart = clientEntry(
       const plotW = width - padLeft - padRight;
       const plotH = height - padTop - padBottom;
 
+      const TEN_MINUTES_MS = 10 * 60 * 1000;
+      let xMinTs = 0;
+      let xMaxTs = TEN_MINUTES_MS;
+      if (chartData.length > 0) {
+        const firstTs = chartData[0].timestamp;
+        const lastTs = chartData[chartData.length - 1].timestamp;
+        xMinTs = Math.floor(firstTs / TEN_MINUTES_MS) * TEN_MINUTES_MS;
+        xMaxTs = Math.ceil(lastTs / TEN_MINUTES_MS) * TEN_MINUTES_MS;
+        if (xMaxTs <= xMinTs) {
+          xMaxTs = xMinTs + TEN_MINUTES_MS;
+        }
+      }
+
+      const getXByTs = (timestamp: number) => {
+        const ratio = (timestamp - xMinTs) / Math.max(1, xMaxTs - xMinTs);
+        return padLeft + ratio * plotW;
+      };
+
       const getX = (index: number) => {
-        if (chartData.length <= 1) return padLeft + plotW / 2;
-        return padLeft + (index / (chartData.length - 1)) * plotW;
+        if (chartData.length === 0) return padLeft + plotW / 2;
+        return getXByTs(chartData[index].timestamp);
       };
 
       const getY = (value: number) => {
@@ -213,17 +238,22 @@ export const ScoreTrendChart = clientEntry(
         yTicks.push(yMin + ((yMax - yMin) * i) / yTickCount);
       }
 
-      // X ticks (up to ~8 evenly spaced labels)
-      const xTickIndices: number[] = [];
+      // X ticks (10-minute boundaries: :00, :10, :20, :30, :40, :50)
+      const xTicks: { timestamp: number; label: string }[] = [];
       if (chartData.length > 0) {
-        const maxTicks = Math.min(8, chartData.length);
-        if (maxTicks === 1) {
-          xTickIndices.push(0);
-        } else {
-          for (let i = 0; i < maxTicks; i++) {
-            const idx = Math.round((i * (chartData.length - 1)) / (maxTicks - 1));
-            if (!xTickIndices.includes(idx)) xTickIndices.push(idx);
-          }
+        const allTicks: number[] = [];
+        for (let ts = xMinTs; ts <= xMaxTs; ts += TEN_MINUTES_MS) {
+          allTicks.push(ts);
+        }
+        const maxLabels = 9;
+        const step = allTicks.length > maxLabels ? Math.ceil(allTicks.length / maxLabels) : 1;
+        for (let i = 0; i < allTicks.length; i += step) {
+          const ts = allTicks[i];
+          xTicks.push({ timestamp: ts, label: formatJST(ts) });
+        }
+        const lastTickTs = allTicks[allTicks.length - 1];
+        if (xTicks[xTicks.length - 1]?.timestamp !== lastTickTs) {
+          xTicks.push({ timestamp: lastTickTs, label: formatJST(lastTickTs) });
         }
       }
 
@@ -501,19 +531,28 @@ export const ScoreTrendChart = clientEntry(
                     className="sh-chart-axis-line"
                     strokeWidth="1"
                   />
-                  {xTickIndices.map((idx) => {
-                    const x = getX(idx);
+                  {xTicks.map((tick) => {
+                    const x = getXByTs(tick.timestamp);
                     return (
-                      <text
-                        key={idx}
-                        x={x}
-                        y={height - 12}
-                        textAnchor="middle"
-                        fontSize="11"
-                        className="sh-chart-axis-text"
-                      >
-                        {chartData[idx].time}
-                      </text>
+                      <g key={tick.timestamp}>
+                        <line
+                          x1={x}
+                          y1={padTop + plotH}
+                          x2={x}
+                          y2={padTop + plotH + 4}
+                          className="sh-chart-axis-line"
+                          strokeWidth="1"
+                        />
+                        <text
+                          x={x}
+                          y={height - 12}
+                          textAnchor="middle"
+                          fontSize="11"
+                          className="sh-chart-axis-text"
+                        >
+                          {tick.label}
+                        </text>
+                      </g>
                     );
                   })}
 
@@ -533,11 +572,11 @@ export const ScoreTrendChart = clientEntry(
                   {/* Series Lines & Dots (draw lower ranks first so rank 1 sits on top) */}
                   {[...activeRooms].reverse().map((room) => {
                     const color = roomColorMap[room.room_id] || "#6366f1";
-                    const coords: Array<{ x: number; y: number; idx: number }> = [];
+                    const coords: Array<{ x: number; y: number; idx: number; score: number }> = [];
                     chartData.forEach((pt, idx) => {
                       const score = pt.scores[room.room_id];
                       if (typeof score === "number") {
-                        coords.push({ x: getX(idx), y: getY(score), idx });
+                        coords.push({ x: getX(idx), y: getY(score), idx, score });
                       }
                     });
                     if (coords.length === 0) return null;
@@ -553,8 +592,11 @@ export const ScoreTrendChart = clientEntry(
                           strokeLinecap="round"
                           points={polylinePoints}
                         />
-                        {coords.map((c) => {
+                        {coords.map((c, i) => {
                           const isHovered = safeHoveredIndex === c.idx;
+                          const isChanged = i > 0 && coords[i - 1].score !== c.score;
+                          const isEndpoint = i === 0 || i === coords.length - 1;
+                          if (!isHovered && !isChanged && !isEndpoint) return null;
                           return (
                             <circle
                               key={c.idx}
@@ -574,9 +616,11 @@ export const ScoreTrendChart = clientEntry(
                   {/* Invisible Hover Columns */}
                   {chartData.map((pt, idx) => {
                     const x = getX(idx);
-                    const step = chartData.length > 1 ? plotW / (chartData.length - 1) : plotW;
-                    const rectX = Math.max(padLeft, x - step / 2);
-                    const rectW = Math.min(width - padRight - rectX, step);
+                    const prevX = idx > 0 ? getX(idx - 1) : null;
+                    const nextX = idx < chartData.length - 1 ? getX(idx + 1) : null;
+                    const rectX = prevX !== null ? (prevX + x) / 2 : padLeft;
+                    const rectEnd = nextX !== null ? (x + nextX) / 2 : width - padRight;
+                    const rectW = Math.max(4, rectEnd - rectX);
                     return (
                       <rect
                         key={pt.timestamp}

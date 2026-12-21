@@ -22,7 +22,6 @@ export function IndexPage() {
               <div className="sh-title-group">
                 <div className="sh-title-row">
                   <h1 className="sh-title">SHOWROOM ギフトランキング</h1>
-                  <span className="sh-status-pill is-final">アーカイブ一覧</span>
                 </div>
                 <div className="sh-meta-row">
                   <p className="sh-meta-text">開催中イベントと過去の確定済みイベント結果</p>
@@ -33,7 +32,14 @@ export function IndexPage() {
         </header>
 
         <main className="sh-main">
-          <section className="sh-archive-section" aria-label="開催中イベント">
+          <section className="sh-archive-section" aria-labelledby="sh-live-heading">
+            <div className="sh-section-header">
+              <h2 id="sh-live-heading" className="sh-section-title">
+                <span className="sh-pulse-dot" aria-hidden="true" />
+                ライブ
+              </h2>
+              <span className="sh-section-count">{CURRENT_EVENTS.length} 件</span>
+            </div>
             <ul className="sh-archive-list">
               {CURRENT_EVENTS.map((event) => (
                 <li key={event.eventId} className="sh-archive-item">
@@ -47,9 +53,9 @@ export function IndexPage() {
                       </span>
                       <span className="sh-status-pill is-final">● LIVE 開催中</span>
                     </div>
-                    <h2 className="sh-archive-title">
+                    <h3 className="sh-archive-title">
                       {event.title}（{event.label}）
-                    </h2>
+                    </h3>
                     <p className="sh-archive-meta">現在のリアルタイムランキングを表示</p>
                   </a>
                 </li>
@@ -57,7 +63,13 @@ export function IndexPage() {
             </ul>
           </section>
 
-          <section className="sh-archive-section" aria-label="アーカイブ一覧">
+          <section className="sh-archive-section" aria-labelledby="sh-archive-heading">
+            <div className="sh-section-header">
+              <h2 id="sh-archive-heading" className="sh-section-title">
+                アーカイブ
+              </h2>
+              <span className="sh-section-count">{SH_ARCHIVES.length} 件</span>
+            </div>
             <ul className="sh-archive-list">
               {SH_ARCHIVES.map((archive) => {
                 const ranking = archive.confirmedData.data.ranking_list;
@@ -74,7 +86,7 @@ export function IndexPage() {
                         <span className="sh-archive-slug">{archive.slug}</span>
                         <span className="sh-status-pill is-stopped">最終確定</span>
                       </div>
-                      <h2 className="sh-archive-title">{archive.title}</h2>
+                      <h3 className="sh-archive-title">{archive.title}</h3>
                       <p className="sh-archive-meta">確定日時: {archive.confirmedAtLabel}</p>
 
                       <dl className="sh-archive-stats">

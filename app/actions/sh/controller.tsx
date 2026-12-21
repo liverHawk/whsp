@@ -1,10 +1,7 @@
 import { createController } from "remix/router";
 
-import {
-  CURRENT_EVENTS,
-  fetchCurrentGiftRanking,
-  getCurrentEvent,
-} from "./data/currentEvent.ts";
+import { CURRENT_EVENTS, getCurrentEvent } from "./data/currentEvent.ts";
+import { getLiveEventSnapshot } from "./data/liveCache.ts";
 import { LivePage } from "./live.tsx";
 import { routes } from "../../routes.ts";
 import { getShArchive } from "./data/archives.ts";
@@ -29,10 +26,12 @@ export default createController(routes.sh, {
     },
     live() {
       const defaultEvent = CURRENT_EVENTS[0];
-      return Response.redirect(
-        routes.sh.liveEvent.href({ eventId: defaultEvent.eventId }),
-        302,
-      );
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: routes.sh.liveEvent.href({ eventId: defaultEvent.eventId }),
+        },
+      });
     },
     async liveEvent(context) {
       const { eventId } = context.params;
@@ -43,8 +42,20 @@ export default createController(routes.sh, {
       }
 
       try {
-        const data = await fetchCurrentGiftRanking(event.eventId);
-        return context.render(<LivePage event={event} data={data} fetchedAt={Date.now()} />);
+        const snapshot = await getLiveEventSnapshot(event.eventId);
+        const response = await context.render(
+          <LivePage
+            event={event}
+            data={snapshot.data}
+            history={snapshot.history}
+            fetchedAt={snapshot.fetchedAt}
+          />,
+        );
+        response.headers.set(
+          "Cache-Control",
+          "public, s-maxage=5, stale-while-revalidate=10",
+        );
+        return response;
       } catch (err) {
         console.error(err);
         return new Response("Failed to fetch ranking", { status: 502 });

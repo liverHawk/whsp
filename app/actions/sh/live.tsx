@@ -3,7 +3,7 @@ import { routes } from "../../routes.ts";
 import { Document } from "../document.tsx";
 import { CURRENT_EVENTS, type CurrentEvent } from "./data/currentEvent.ts";
 import { ScoreTrendChart } from "./public/ScoreTrendChart.tsx";
-import type { ShowroomGiftRankingResponse } from "./types.ts";
+import type { ScoreHistorySnapshot, ShowroomGiftRankingResponse } from "./types.ts";
 import { RankList } from "./ui/RankList.tsx";
 import { ResultPanel } from "./ui/Result.tsx";
 
@@ -38,11 +38,12 @@ export function LivePage(
   handle: Handle<{
     event: CurrentEvent;
     data: ShowroomGiftRankingResponse;
+    history: readonly ScoreHistorySnapshot[];
     fetchedAt: number;
   }>,
 ) {
   return () => {
-    const { event, data, fetchedAt } = handle.props;
+    const { event, data, history, fetchedAt } = handle.props;
     const { ranking_list: ranking, total_score: totalScore } = data;
     const firstScore = ranking[0]?.score ?? 0;
     const fetchedAtLabel = formatJstDateTime(fetchedAt);
@@ -106,7 +107,7 @@ export function LivePage(
             <ResultPanel ranking={ranking} isLive />
 
             <ScoreTrendChart
-              history={[]}
+              history={history}
               rankingList={ranking}
               lastUpdatedLabel={lastUpdatedLabel}
               isFinalResult={false}
