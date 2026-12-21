@@ -1,6 +1,7 @@
 import { serve } from "remix/node-fetch-server";
 
 import { assets } from "./app/assets.ts";
+import { startLiveEventPoller } from "./app/actions/sh/data/livePoller.ts";
 import { router } from "./app/router.ts";
 
 const parsedPort = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : NaN;
@@ -15,6 +16,8 @@ const server = await serve({
   trustProxy: isHmr,
   fetch: router.fetch,
 });
+
+const livePoller = startLiveEventPoller({ intervalMs: 60_000 });
 
 if (isHmr) {
   let nodeHmr = await import("remix/node-hmr/runtime");
@@ -31,6 +34,7 @@ async function shutdown() {
   }
 
   shuttingDown = true;
+  livePoller.stop();
 
   if (process.env.NODE_ENV !== "production") {
     await server.stop(true);
