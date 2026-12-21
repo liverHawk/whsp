@@ -4,6 +4,21 @@
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/sh-live.ts": {
+      "includeFiles": "app/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/sh/live",
+      "destination": "/api/sh-live"
+    },
+    {
+      "source": "/sh/live/:eventId",
+      "destination": "/api/sh-live?eventId=:eventId"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
