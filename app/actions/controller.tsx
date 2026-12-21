@@ -5,6 +5,7 @@ import { routes } from "../routes.ts";
 import { Iwsp } from "./iwsp/iwsp.tsx";
 import { HomePage } from "./home-page.tsx";
 
+
 export default createController(routes, {
   actions: {
     async assets(context) {

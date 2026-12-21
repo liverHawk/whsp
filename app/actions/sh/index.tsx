@@ -1,6 +1,7 @@
 import { routes } from "../../routes.ts";
 import { Document } from "../document.tsx";
 import { SH_ARCHIVES } from "./data/archives.ts";
+import { CURRENT_EVENTS } from "./data/currentEvent.ts";
 
 export function IndexPage() {
   return () => (
@@ -24,7 +25,7 @@ export function IndexPage() {
                   <span className="sh-status-pill is-final">アーカイブ一覧</span>
                 </div>
                 <div className="sh-meta-row">
-                  <p className="sh-meta-text">過去の確定済みイベント結果を選択してください</p>
+                  <p className="sh-meta-text">開催中イベントと過去の確定済みイベント結果</p>
                 </div>
               </div>
             </div>
@@ -32,6 +33,30 @@ export function IndexPage() {
         </header>
 
         <main className="sh-main">
+          <section className="sh-archive-section" aria-label="開催中イベント">
+            <ul className="sh-archive-list">
+              {CURRENT_EVENTS.map((event) => (
+                <li key={event.eventId} className="sh-archive-item">
+                  <a
+                    href={routes.sh.liveEvent.href({ eventId: event.eventId })}
+                    className="sh-archive-card"
+                  >
+                    <div className="sh-archive-card-head">
+                      <span className="sh-archive-slug">
+                        live / {event.label}（ID: {event.eventId}）
+                      </span>
+                      <span className="sh-status-pill is-final">● LIVE 開催中</span>
+                    </div>
+                    <h2 className="sh-archive-title">
+                      {event.title}（{event.label}）
+                    </h2>
+                    <p className="sh-archive-meta">現在のリアルタイムランキングを表示</p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <section className="sh-archive-section" aria-label="アーカイブ一覧">
             <ul className="sh-archive-list">
               {SH_ARCHIVES.map((archive) => {

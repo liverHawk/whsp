@@ -1,9 +1,16 @@
 import { createController } from "remix/router";
 
+import {
+  CURRENT_EVENTS,
+  fetchCurrentGiftRanking,
+  getCurrentEvent,
+} from "./data/currentEvent.ts";
+import { LivePage } from "./live.tsx";
 import { routes } from "../../routes.ts";
 import { getShArchive } from "./data/archives.ts";
 import { IndexPage } from "./index.tsx";
 import { ShowPage } from "./show.tsx";
+
 
 export default createController(routes.sh, {
   actions: {
@@ -19,6 +26,29 @@ export default createController(routes.sh, {
       }
 
       return context.render(<ShowPage archive={archive} />);
+    },
+    live() {
+      const defaultEvent = CURRENT_EVENTS[0];
+      return Response.redirect(
+        routes.sh.liveEvent.href({ eventId: defaultEvent.eventId }),
+        302,
+      );
+    },
+    async liveEvent(context) {
+      const { eventId } = context.params;
+      const event = getCurrentEvent(eventId);
+
+      if (!event) {
+        return new Response("Event not found", { status: 404 });
+      }
+
+      try {
+        const data = await fetchCurrentGiftRanking(event.eventId);
+        return context.render(<LivePage event={event} data={data} fetchedAt={Date.now()} />);
+      } catch (err) {
+        console.error(err);
+        return new Response("Failed to fetch ranking", { status: 502 });
+      }
     },
   },
 });

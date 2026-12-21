@@ -7,3 +7,5 @@ buf
 *.png
 dist/
 .vercel
+.env.*
+.env
