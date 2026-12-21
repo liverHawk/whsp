@@ -15,7 +15,9 @@ export function ShowPage(handle: Handle<{ archive: ShArchive }>) {
 
     return (
       <Document
-        title={archive.title}
+        title={`${archive.title} | WHSP`}
+        description={`${archive.title} の最終確定結果（確定日時: ${archive.confirmedAtLabel}）`}
+        ogUrl={routes.sh.show.href({ season: archive.slug })}
         head={<link rel="stylesheet" href="/sh/app.css" />}
       >
         <div className="sh-page">

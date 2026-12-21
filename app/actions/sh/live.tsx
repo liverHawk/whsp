@@ -53,6 +53,8 @@ export function LivePage(
     return (
       <Document
         title={`${pageTitle} | SHOWROOM ライブランキング`}
+        description={`${pageTitle} のリアルタイムランキングとスコア推移（1分おき自動更新）`}
+        ogUrl={routes.sh.liveEvent.href({ eventId: event.eventId })}
         head={<link rel="stylesheet" href="/sh/app.css" />}
       >
         <div className="sh-page">

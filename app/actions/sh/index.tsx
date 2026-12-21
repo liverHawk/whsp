@@ -6,7 +6,9 @@ import { CURRENT_EVENTS } from "./data/currentEvent.ts";
 export function IndexPage() {
   return () => (
     <Document
-      title="SHOWROOM ギフトランキング アーカイブ"
+      title="SHOWROOM ギフトランキング | WHSP"
+      description="開催中イベントのリアルタイムランキングと過去アーカイブの一覧"
+      ogUrl={routes.sh.index.href()}
       head={<link rel="stylesheet" href="/sh/app.css" />}
     >
       <div className="sh-page">
