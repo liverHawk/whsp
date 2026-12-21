@@ -2,7 +2,7 @@ import * as assert from "remix/assert";
 import { afterEach, beforeEach, describe, it } from "remix/test";
 
 import type { ShowroomGiftRankingResponse } from "../types.ts";
-import { resetDbClient } from "./db.ts";
+import { getDbClient, resetDbClient } from "./db.ts";
 import {
   ensureSnapshotsTable,
   getScoreHistory,
@@ -155,5 +155,30 @@ describe("snapshots (SQLite in-memory)", () => {
     await ensureSnapshotsTable();
     const saved = await saveSnapshot("1381", makeRanking(500), 1_000);
     assert.equal(saved, true);
+  });
+
+  it("skips corrupted score rows and enforces limit/sinceTimestamp", async () => {
+    await saveSnapshot("1381", makeRanking(100), 1_000);
+    await saveSnapshot("1381", makeRanking(200), 2_000);
+    await saveSnapshot("1381", makeRanking(300), 3_000);
+
+    await getDbClient().execute({
+      sql: `INSERT INTO showroom_snapshots
+            (event_id, captured_at, total_score, scores, names, ranks)
+            VALUES (?, ?, ?, ?, ?, ?)`,
+      args: ["1381", 2_500, 0, "{broken-json", null, null],
+    });
+
+    const filtered = await getScoreHistory("1381", { sinceTimestamp: 2_000, limit: 10 });
+    assert.deepEqual(
+      filtered.map((h) => h.timestamp),
+      [2_000, 3_000],
+    );
+
+    const limited = await getScoreHistory("1381", { limit: 1 });
+    assert.deepEqual(
+      limited.map((h) => h.timestamp),
+      [3_000],
+    );
   });
 });

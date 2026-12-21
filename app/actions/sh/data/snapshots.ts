@@ -1,6 +1,7 @@
 import type { ScoreHistorySnapshot, ShowroomGiftRankingResponse } from "../types.ts";
 import { getDbClient } from "./db.ts";
 
+const DEFAULT_HISTORY_LIMIT = 1_000;
 let tableReady: Promise<void> | null = null;
 
 export function resetSnapshotsTableCache(): void {
@@ -31,6 +32,32 @@ export function ensureSnapshotsTable(): Promise<void> {
   return tableReady;
 }
 
+function parseScoreRecord(raw: unknown): Record<string, number> | null {
+  if (typeof raw !== "string" || raw.length === 0) {
+    return null;
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return null;
+    }
+
+    const clean: Record<string, number> = Object.create(null) as Record<string, number>;
+    for (const [key, value] of Object.entries(parsed)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") {
+        continue;
+      }
+      if (typeof value === "number" && Number.isFinite(value)) {
+        clean[key] = value;
+      }
+    }
+    return { ...clean };
+  } catch {
+    return null;
+  }
+}
+
 export async function saveSnapshot(
   eventId: string,
   data: ShowroomGiftRankingResponse,
@@ -52,6 +79,19 @@ export async function saveSnapshot(
   const scoresJson = JSON.stringify(scores);
   const namesJson = JSON.stringify(names);
   const ranksJson = JSON.stringify(ranks);
+
+  // Fast-path read before acquiring a write transaction when scores are unchanged.
+  const latestRead = await getDbClient().execute({
+    sql: `SELECT scores FROM showroom_snapshots
+          WHERE event_id = ?
+          ORDER BY captured_at DESC
+          LIMIT 1`,
+    args: [eventId],
+  });
+  const latestScores = latestRead.rows[0]?.scores;
+  if (latestScores !== undefined && String(latestScores) === scoresJson) {
+    return false;
+  }
 
   const tx = await getDbClient().transaction("write");
   try {
@@ -83,25 +123,47 @@ export async function saveSnapshot(
   }
 }
 
-export async function getScoreHistory(eventId: string): Promise<ScoreHistorySnapshot[]> {
+export interface GetScoreHistoryOptions {
+  readonly limit?: number;
+  readonly sinceTimestamp?: number;
+}
+
+export async function getScoreHistory(
+  eventId: string,
+  options: GetScoreHistoryOptions = {},
+): Promise<ScoreHistorySnapshot[]> {
   await ensureSnapshotsTable();
 
-  const result = await getDbClient().execute({
-    sql: `SELECT captured_at, scores, names, ranks
-          FROM showroom_snapshots
-          WHERE event_id = ?
-          ORDER BY captured_at ASC`,
-    args: [eventId],
-  });
+  const limit = Math.max(1, Math.min(options.limit ?? DEFAULT_HISTORY_LIMIT, 5_000));
+  const result =
+    typeof options.sinceTimestamp === "number" && Number.isFinite(options.sinceTimestamp)
+      ? await getDbClient().execute({
+          sql: `SELECT captured_at, scores
+                FROM showroom_snapshots
+                WHERE event_id = ? AND captured_at >= ?
+                ORDER BY captured_at DESC
+                LIMIT ?`,
+          args: [eventId, options.sinceTimestamp, limit],
+        })
+      : await getDbClient().execute({
+          sql: `SELECT captured_at, scores
+                FROM showroom_snapshots
+                WHERE event_id = ?
+                ORDER BY captured_at DESC
+                LIMIT ?`,
+          args: [eventId, limit],
+        });
 
-  return result.rows.map((row) => ({
-    timestamp: Number(row.captured_at),
-    scores: JSON.parse(String(row.scores)) as Readonly<Record<string, number>>,
-    names: row.names
-      ? (JSON.parse(String(row.names)) as Readonly<Record<string, string>>)
-      : undefined,
-    ranks: row.ranks
-      ? (JSON.parse(String(row.ranks)) as Readonly<Record<string, number>>)
-      : undefined,
-  }));
+  const snapshots: ScoreHistorySnapshot[] = [];
+  for (const row of result.rows) {
+    const timestamp = Number(row.captured_at);
+    const scores = parseScoreRecord(row.scores);
+    if (!Number.isFinite(timestamp) || !scores) {
+      continue;
+    }
+    snapshots.push({ timestamp, scores });
+  }
+
+  // Reverse so callers receive snapshots sorted ascending by captured_at.
+  return snapshots.reverse();
 }

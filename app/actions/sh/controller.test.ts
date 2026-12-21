@@ -78,8 +78,8 @@ describe("sh controller", () => {
                 id: 513585,
                 name: "HANNA （WHITE SCORPION）",
                 url_key: "HANNA_whsp",
-                image_url: "https://example.com/hanna.png",
-                description: "",
+                image_url: "https://static.showroom-live.com/image/room/cover/hanna.png",
+                description: "SECRET_SHOULD_NOT_BE_IN_HYDRATION_PAYLOAD",
                 follower_num: 1000,
                 is_live: false,
                 is_party: false,
@@ -107,11 +107,16 @@ describe("sh controller", () => {
         res.headers.get("Cache-Control"),
         "public, s-maxage=5, stale-while-revalidate=10",
       );
+      assert.equal(res.headers.get("X-Content-Type-Options"), "nosniff");
+      assert.equal(res.headers.get("X-Frame-Options"), "DENY");
+      assert.equal(res.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
       const html = await res.text();
       assert.match(html, /Cute/);
       assert.match(html, /HANNA/);
       assert.match(html, /現在順位: 1位/);
       assert.match(html, /現在スコア/);
+      assert.equal(html.includes("SECRET_SHOULD_NOT_BE_IN_HYDRATION_PAYLOAD"), false);
+      assert.match(html, /https:\/\/static\.showroom-live\.com\/image\/room\/cover\/hanna\.png/);
     }
 
     // Subsequent request within TTL reuses cache without another API call

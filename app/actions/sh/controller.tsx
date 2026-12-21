@@ -57,7 +57,10 @@ export default createController(routes.sh, {
         );
         return response;
       } catch (err) {
-        console.error(err);
+        console.error(
+          "Failed to load live ranking:",
+          err instanceof Error ? err.message : String(err),
+        );
         return new Response("Failed to fetch ranking", { status: 502 });
       }
     },

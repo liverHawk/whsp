@@ -40,6 +40,29 @@ describe("currentEvent", () => {
     assert.equal(capturedUrl!.searchParams.get("limit"), "500");
     assert.match(capturedUrl!.searchParams.get("_t") ?? "", /^\d+$/);
     assert.equal(capturedInit?.cache, "no-store");
+    assert.equal(capturedInit?.redirect, "error");
+  });
+
+  it("rejects invalid eventIds before making any network call", async () => {
+    let called = false;
+    globalThis.fetch = (async () => {
+      called = true;
+      return Response.json({ total_score: 0, ranking_list: [] });
+    }) as unknown as typeof fetch;
+
+    await assert.rejects(() => fetchCurrentGiftRanking("../etc"), /Invalid eventId/);
+    await assert.rejects(() => fetchCurrentGiftRanking("1381?foo=bar"), /Invalid eventId/);
+    assert.equal(called, false);
+  });
+
+  it("rejects malformed API payloads", async () => {
+    globalThis.fetch = (async () =>
+      Response.json({ unexpected: true })) as unknown as typeof fetch;
+
+    await assert.rejects(
+      () => fetchCurrentGiftRanking("1381"),
+      /unexpected payload/,
+    );
   });
 
   it("throws when the API returns a non-OK status", async () => {

@@ -7,8 +7,27 @@ import shController from "./actions/sh/controller.tsx";
 import { assets } from "./assets.ts";
 import { routes } from "./routes.ts";
 
+const securityHeaders: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
 export const router = createRouter({
-  middleware: [staticFiles("./public", { index: false }), render({ assets })],
+  middleware: [
+    async (_context, next) => {
+      const response = await next();
+      for (const [key, value] of Object.entries(securityHeaders)) {
+        if (!response.headers.has(key)) {
+          response.headers.set(key, value);
+        }
+      }
+      return response;
+    },
+    staticFiles("./public", { index: false }),
+    render({ assets }),
+  ],
 });
 
 export type AppContext = RouterContext<typeof router>;

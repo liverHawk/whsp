@@ -1,5 +1,5 @@
 import type { ScoreHistorySnapshot, ShowroomGiftRankingResponse } from "../types.ts";
-import { fetchCurrentGiftRanking } from "./currentEvent.ts";
+import { fetchCurrentGiftRanking, isValidEventId } from "./currentEvent.ts";
 import { getScoreHistory, saveSnapshot } from "./snapshots.ts";
 
 export interface LiveEventSnapshot {
@@ -21,6 +21,7 @@ export interface LiveEventCacheOptions {
 }
 
 const DEFAULT_TTL_MS = 5_000;
+const MAX_CACHE_ENTRIES = 50;
 
 interface CacheEntry {
   readonly value: LiveEventSnapshot;
@@ -35,10 +36,27 @@ export function clearLiveEventCache(): void {
   inFlight.clear();
 }
 
+function pruneExpiredCacheEntries(currentTs: number): void {
+  for (const [key, entry] of valueCache) {
+    if (currentTs >= entry.expiresAt) {
+      valueCache.delete(key);
+    }
+  }
+  while (valueCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = valueCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    valueCache.delete(oldestKey);
+  }
+}
+
 export async function getLiveEventSnapshot(
   eventId: string,
   options: LiveEventCacheOptions = {},
 ): Promise<LiveEventSnapshot> {
+  if (!isValidEventId(eventId)) {
+    throw new Error("Invalid eventId");
+  }
+
   const ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
   const now = options.now ?? Date.now;
   const fetchRanking = options.fetchRanking ?? fetchCurrentGiftRanking;
@@ -59,16 +77,17 @@ export async function getLiveEventSnapshot(
   const promise = (async (): Promise<LiveEventSnapshot> => {
     const data = await fetchRanking(eventId);
     const fetchedAt = now();
-    let history: ScoreHistorySnapshot[] = [];
+    let history: readonly ScoreHistorySnapshot[] = cached?.value.history ?? [];
 
     try {
       await save(eventId, data, fetchedAt);
       history = await getHistory(eventId);
     } catch (dbErr) {
-      console.error("Snapshot DB error:", dbErr);
+      console.error("Snapshot DB error:", dbErr instanceof Error ? dbErr.message : String(dbErr));
     }
 
     const snapshot: LiveEventSnapshot = { data, history, fetchedAt };
+    pruneExpiredCacheEntries(fetchedAt);
     valueCache.set(eventId, { value: snapshot, expiresAt: fetchedAt + ttlMs });
     return snapshot;
   })().finally(() => {

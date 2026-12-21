@@ -17,7 +17,7 @@ function makeRanking(score: number): ShowroomGiftRankingResponse {
           id: 513585,
           name: "HANNA （WHITE SCORPION）",
           url_key: "HANNA_whsp",
-          image_url: "https://example.com/hanna.png",
+          image_url: "https://static.showroom-live.com/image/room/cover/hanna.png",
           description: "",
           follower_num: 1000,
           is_live: false,
@@ -193,11 +193,45 @@ describe("getLiveEventSnapshot", () => {
       assert.equal(first.data.total_score, 4200);
       assert.deepEqual(first.history, []);
 
-      // Cached within TTL even when DB fell back
       clock += 1_000;
       const second = await getLiveEventSnapshot("1381", options);
       assert.equal(fetchCalls, 1);
       assert.deepEqual(second.history, []);
+    } finally {
+      console.error = originalError;
+    }
+  });
+
+  it("rejects invalid eventIds", async () => {
+    await assert.rejects(() => getLiveEventSnapshot("../bad"), /Invalid eventId/);
+  });
+
+  it("retains previously cached history when DB temporarily fails after TTL", async () => {
+    let clock = 3_000_000;
+    let shouldFailDb = false;
+    const originalError = console.error;
+    console.error = () => {};
+
+    try {
+      const options = {
+        ttlMs: 5_000,
+        now: () => clock,
+        fetchRanking: async () => makeRanking(shouldFailDb ? 5500 : 5000),
+        save: async () => {
+          if (shouldFailDb) throw new Error("DB timeout");
+          return true;
+        },
+        getHistory: async () => [{ timestamp: 3_000_000, scores: { "513585": 5000 } }],
+      };
+
+      const first = await getLiveEventSnapshot("1381", options);
+      assert.equal(first.history.length, 1);
+
+      clock += 6_000;
+      shouldFailDb = true;
+      const second = await getLiveEventSnapshot("1381", options);
+      assert.equal(second.data.total_score, 5500);
+      assert.equal(second.history.length, 1);
     } finally {
       console.error = originalError;
     }

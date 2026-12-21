@@ -108,7 +108,12 @@ export function LivePage(
 
             <ScoreTrendChart
               history={history}
-              rankingList={ranking}
+              rankingList={ranking.map((item) => ({
+                room_id: item.room_id,
+                rank: item.rank,
+                score: item.score,
+                room: { name: item.room.name },
+              }))}
               lastUpdatedLabel={lastUpdatedLabel}
               isFinalResult={false}
             />

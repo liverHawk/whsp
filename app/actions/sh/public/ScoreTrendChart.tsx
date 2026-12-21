@@ -1,5 +1,5 @@
 import { clientEntry, on, type Handle } from "remix/component";
-import type { ScoreHistorySnapshot, ShowroomRankingItem } from "../types.ts";
+import type { ScoreHistorySnapshot } from "../types.ts";
 import {
   computeTenMinuteAxis,
   formatJST,
@@ -9,9 +9,16 @@ import {
   shouldShowPlotDot,
 } from "./scoreTrendUtils.ts";
 
+export interface ScoreTrendRankingItem {
+  readonly room_id: number;
+  readonly rank: number;
+  readonly score: number;
+  readonly room: { readonly name: string };
+}
+
 export interface ScoreTrendChartProps {
   history: readonly ScoreHistorySnapshot[];
-  rankingList: readonly ShowroomRankingItem[];
+  rankingList: readonly ScoreTrendRankingItem[];
   lastUpdatedLabel: string;
   currentUnchangedMinutes?: number;
   isFinalResult?: boolean;
