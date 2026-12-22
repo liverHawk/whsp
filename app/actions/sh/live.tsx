@@ -124,6 +124,7 @@ export function LivePage(
             <ResultPanel ranking={ranking} isLive />
 
             <ScoreTrendChart
+              key={event.eventId}
               history={chartHistory}
               rankingList={ranking.map((item) => ({
                 room_id: item.room_id,

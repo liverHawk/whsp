@@ -46,6 +46,13 @@ function formatYAxis(value: number): string {
 export const ScoreTrendChart = clientEntry(
   import.meta.url,
   function ScoreTrendChart(handle: Handle<ScoreTrendChartProps>) {
+    const getRoomIdsKey = (list: readonly ScoreTrendRankingItem[]) =>
+      list
+        .map((r) => r.room_id)
+        .sort((a, b) => a - b)
+        .join(",");
+
+    let lastRoomIdsKey = getRoomIdsKey(handle.props.rankingList);
     let selectedRoomIds: number[] = handle.props.rankingList.slice(0, 5).map((r) => r.room_id);
     let timeWindow: TimeWindow = "all";
     let zoomYAxis = true;
@@ -60,6 +67,13 @@ export const ScoreTrendChart = clientEntry(
         changePointCount,
         isFinalResult = true,
       } = handle.props;
+
+      const currentRoomIdsKey = getRoomIdsKey(rankingList);
+      if (currentRoomIdsKey !== lastRoomIdsKey) {
+        lastRoomIdsKey = currentRoomIdsKey;
+        selectedRoomIds = rankingList.slice(0, 5).map((r) => r.room_id);
+        hoveredIndex = null;
+      }
 
       const roomColorMap: Record<number, string> = {};
       rankingList.forEach((item, index) => {

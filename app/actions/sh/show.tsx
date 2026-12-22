@@ -72,6 +72,7 @@ export function ShowPage(handle: Handle<{ archive: ShArchive }>) {
             />
 
             <ScoreTrendChart
+              key={archive.slug}
               history={historyData}
               rankingList={ranking.map((item) => ({
                 room_id: item.room_id,
