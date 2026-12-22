@@ -231,4 +231,51 @@ describe("sh controller", () => {
     const missingRes = await router.fetch(new URL("/sh/unknown-season", "http://localhost"));
     assert.equal(missingRes.status, 404);
   });
+
+  it("GET /sh/live/:eventId/stream returns SSE headers and sends initial update event", async () => {
+    globalThis.fetch = (async () =>
+      Response.json({
+        total_score: 1234,
+        ranking_list: [
+          {
+            room_id: 513585,
+            rank: 1,
+            score: 1234,
+            order_no: 1,
+            room: {
+              id: 513585,
+              name: "HANNA （WHITE SCORPION）",
+              url_key: "HANNA_whsp",
+              image_url: "https://static.showroom-live.com/image/room/cover/hanna.png",
+              description: "OMITTED_FROM_SSE",
+              follower_num: 1000,
+              is_live: true,
+              is_party: false,
+              next_live_schedule: 0,
+            },
+          },
+        ],
+      })) as unknown as typeof fetch;
+
+    const controller = new AbortController();
+    const res = await router.fetch(
+      new Request("http://localhost/sh/live/1381/stream", { signal: controller.signal }),
+    );
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("Content-Type") ?? "", /text\/event-stream/);
+    assert.match(res.headers.get("Cache-Control") ?? "", /no-store/);
+
+    const reader = res.body!.getReader();
+    const { value } = await reader.read();
+    const chunk = new TextDecoder().decode(value);
+    assert.match(chunk, /event: update/);
+    assert.match(chunk, /"total_score":1234/);
+    assert.equal(chunk.includes("OMITTED_FROM_SSE"), false);
+
+    controller.abort();
+    await reader.cancel().catch(() => {});
+
+    const badRes = await router.fetch(new URL("/sh/live/9999/stream", "http://localhost"));
+    assert.equal(badRes.status, 404);
+  });
 });

@@ -44,21 +44,19 @@ function formatYAxis(value: number): string {
   return value.toLocaleString("ja-JP");
 }
 
-export const ScoreTrendChart = clientEntry(
-  import.meta.url,
-  function ScoreTrendChart(handle: Handle<ScoreTrendChartProps>) {
-    const getRoomIdsKey = (list: readonly ScoreTrendRankingItem[]) =>
-      list
-        .map((r) => r.room_id)
-        .sort((a, b) => a - b)
-        .join(",");
+export function ScoreTrendChartView(handle: Handle<ScoreTrendChartProps>) {
+  const getRoomIdsKey = (list: readonly ScoreTrendRankingItem[]) =>
+    list
+      .map((r) => r.room_id)
+      .sort((a, b) => a - b)
+      .join(",");
 
-    let lastRoomIdsKey = getRoomIdsKey(handle.props.rankingList);
-    let selectedRoomIds: number[] = handle.props.rankingList.slice(0, 5).map((r) => r.room_id);
-    let timeWindow: TimeWindow = "all";
-    let zoomYAxis = true;
-    let compressFlat = true;
-    let hoveredIndex: number | null = null;
+  let lastRoomIdsKey = getRoomIdsKey(handle.props.rankingList);
+  let selectedRoomIds: number[] = handle.props.rankingList.slice(0, 5).map((r) => r.room_id);
+  let timeWindow: TimeWindow = "all";
+  let zoomYAxis = true;
+  let compressFlat = true;
+  let hoveredIndex: number | null = null;
 
     return () => {
       const {
@@ -771,5 +769,11 @@ export const ScoreTrendChart = clientEntry(
         </section>
       );
     };
+}
+
+export const ScoreTrendChart = clientEntry(
+  import.meta.url,
+  function ScoreTrendChart(handle: Handle<ScoreTrendChartProps>) {
+    return ScoreTrendChartView(handle);
   },
 );

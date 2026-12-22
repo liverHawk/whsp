@@ -1,5 +1,6 @@
 import { CURRENT_EVENTS } from "./currentEvent.ts";
 import { getLiveEventSnapshot } from "./liveCache.ts";
+import { publishLiveEvent, toSlimRankingPayload } from "./liveStream.ts";
 
 export interface LiveEventPollerOptions {
   readonly intervalMs?: number;
@@ -18,7 +19,17 @@ export function startLiveEventPoller(options: LiveEventPollerOptions = {}): Live
   const intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
   const eventIds = options.eventIds ?? CURRENT_EVENTS.map((event) => event.eventId);
   const runImmediately = options.runImmediately ?? true;
-  const pollEvent = options.pollEvent ?? ((eventId) => getLiveEventSnapshot(eventId));
+  const pollEvent =
+    options.pollEvent ??
+    (async (eventId) => {
+      const snapshot = await getLiveEventSnapshot(eventId);
+      publishLiveEvent(eventId, {
+        eventId,
+        fetchedAt: snapshot.fetchedAt,
+        data: toSlimRankingPayload(snapshot.data),
+        history: snapshot.history,
+      });
+    });
 
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
