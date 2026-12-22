@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, it } from "remix/test";
 import { router } from "../../router.ts";
 import { resetDbClient } from "./data/db.ts";
 import { clearLiveEventCache } from "./data/liveCache.ts";
+import { resetLiveSessionsTableCache } from "./data/liveSessions.ts";
 import { resetSnapshotsTableCache } from "./data/snapshots.ts";
 
 describe("sh controller", () => {
@@ -15,6 +16,7 @@ describe("sh controller", () => {
     clearLiveEventCache();
     resetDbClient();
     resetSnapshotsTableCache();
+    resetLiveSessionsTableCache();
     process.env.TURSO_DATABASE_URL = ":memory:";
     delete process.env.TURSO_AUTH_TOKEN;
   });
@@ -24,6 +26,7 @@ describe("sh controller", () => {
     clearLiveEventCache();
     resetDbClient();
     resetSnapshotsTableCache();
+    resetLiveSessionsTableCache();
     if (originalUrl === undefined) {
       delete process.env.TURSO_DATABASE_URL;
     } else {

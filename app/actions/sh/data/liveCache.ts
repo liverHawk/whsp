@@ -1,5 +1,6 @@
 import type { ScoreHistorySnapshot, ShowroomGiftRankingResponse } from "../types.ts";
 import { fetchCurrentGiftRanking, isValidEventId } from "./currentEvent.ts";
+import { recordLiveSessions } from "./liveSessions.ts";
 import { getScoreHistory, saveSnapshot } from "./snapshots.ts";
 
 export interface LiveEventSnapshot {
@@ -18,6 +19,11 @@ export interface LiveEventCacheOptions {
     fetchedAt: number,
   ) => Promise<boolean>;
   readonly getHistory?: (eventId: string) => Promise<ScoreHistorySnapshot[]>;
+  readonly recordSessions?: (
+    eventId: string,
+    data: ShowroomGiftRankingResponse,
+    fetchedAt: number,
+  ) => Promise<unknown>;
 }
 
 const DEFAULT_TTL_MS = 5_000;
@@ -62,6 +68,7 @@ export async function getLiveEventSnapshot(
   const fetchRanking = options.fetchRanking ?? fetchCurrentGiftRanking;
   const save = options.save ?? saveSnapshot;
   const getHistory = options.getHistory ?? getScoreHistory;
+  const recordSessions = options.recordSessions ?? recordLiveSessions;
 
   const currentTs = now();
   const cached = valueCache.get(eventId);
@@ -84,6 +91,15 @@ export async function getLiveEventSnapshot(
       history = await getHistory(eventId);
     } catch (dbErr) {
       console.error("Snapshot DB error:", dbErr instanceof Error ? dbErr.message : String(dbErr));
+    }
+
+    try {
+      await recordSessions(eventId, data, fetchedAt);
+    } catch (sessionErr) {
+      console.error(
+        "Live session DB error:",
+        sessionErr instanceof Error ? sessionErr.message : String(sessionErr),
+      );
     }
 
     const snapshot: LiveEventSnapshot = { data, history, fetchedAt };

@@ -56,6 +56,7 @@ describe("getLiveEventSnapshot", () => {
         historyCalls += 1;
         return [{ timestamp: clock, scores: { "513585": 1000 } }];
       },
+      recordSessions: async () => undefined,
     };
 
     const results = await Promise.all([
