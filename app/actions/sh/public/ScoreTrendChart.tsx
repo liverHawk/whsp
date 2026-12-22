@@ -1,8 +1,9 @@
 import { clientEntry, on, type Handle } from "remix/component";
 import type { ScoreHistorySnapshot } from "../types.ts";
 import {
+  buildCompressedAxis,
   computeTenMinuteAxis,
-  formatJST,
+  formatJSTDateTimeShort,
   resolveRoomColor,
   shortenName,
   shouldFlipTooltipRight,
@@ -56,6 +57,7 @@ export const ScoreTrendChart = clientEntry(
     let selectedRoomIds: number[] = handle.props.rankingList.slice(0, 5).map((r) => r.room_id);
     let timeWindow: TimeWindow = "all";
     let zoomYAxis = true;
+    let compressFlat = true;
     let hoveredIndex: number | null = null;
 
     return () => {
@@ -98,14 +100,19 @@ export const ScoreTrendChart = clientEntry(
 
       const seenTimes = new Set<string>();
       const chartData: ChartPoint[] = [];
-      windowSnapshots.forEach((snapshot, idx) => {
-        const timeStr = snapshot.timeLabel || formatJST(snapshot.timestamp);
-        if (seenTimes.has(timeStr) && idx < windowSnapshots.length - 1) return;
+      const pushPoint = (
+        timestamp: number,
+        unchangedMinutes: number,
+        snapshotScores: Readonly<Record<string, number>>,
+        forcePush = false,
+      ) => {
+        const timeStr = formatJSTDateTimeShort(timestamp);
+        if (!forcePush && seenTimes.has(timeStr)) return;
         seenTimes.add(timeStr);
 
         const scores: Record<number, number> = {};
         rankingList.forEach((item) => {
-          const val = snapshot.scores[item.room_id];
+          const val = snapshotScores[item.room_id];
           if (typeof val === "number") {
             scores[item.room_id] = val;
           }
@@ -113,11 +120,42 @@ export const ScoreTrendChart = clientEntry(
 
         chartData.push({
           time: timeStr,
-          timestamp: snapshot.timestamp,
-          unchangedMinutes: snapshot.unchangedMinutes || 1,
+          timestamp,
+          unchangedMinutes,
           scores,
         });
+      };
+
+      windowSnapshots.forEach((snapshot, idx) => {
+        const isLast = idx === windowSnapshots.length - 1;
+        const nextSnapshot = isLast ? undefined : windowSnapshots[idx + 1];
+        pushPoint(
+          snapshot.timestamp,
+          snapshot.unchangedMinutes || 1,
+          snapshot.scores,
+          isLast,
+        );
+
+        // Anchor the flat plateau right up to lastCheckedTimestamp so the next jump
+        // looks like a sharp rise rather than a gradual ramp across the idle gap.
+        // Guard against out-of-order timestamps by requiring lastCheckedTs < nextSnapshot.timestamp.
+        const lastCheckedTs = snapshot.lastCheckedTimestamp;
+        if (
+          typeof lastCheckedTs === "number" &&
+          lastCheckedTs > snapshot.timestamp &&
+          lastCheckedTs - snapshot.timestamp >= 60_000 &&
+          (!nextSnapshot || lastCheckedTs < nextSnapshot.timestamp)
+        ) {
+          pushPoint(
+            lastCheckedTs,
+            snapshot.unchangedMinutes || 1,
+            snapshot.scores,
+            true,
+          );
+        }
       });
+
+      chartData.sort((a, b) => a.timestamp - b.timestamp);
 
       let hasScoreVariation = false;
       if (chartData.length > 1) {
@@ -201,17 +239,37 @@ export const ScoreTrendChart = clientEntry(
       const plotW = width - padLeft - padRight;
       const plotH = height - padTop - padBottom;
 
-      const { xMinTs, xMaxTs, xTicks } = computeTenMinuteAxis(chartData.map((pt) => pt.timestamp));
+      const tenMinuteAxis = computeTenMinuteAxis(chartData.map((pt) => pt.timestamp));
+      const compressedAxis = buildCompressedAxis(
+        chartData.map((pt) => ({ timestamp: pt.timestamp, label: pt.time, scores: pt.scores })),
+        selectedRoomIds,
+        padLeft,
+        plotW,
+      );
 
       const getXByTs = (timestamp: number) => {
-        const ratio = (timestamp - xMinTs) / Math.max(1, xMaxTs - xMinTs);
+        const ratio =
+          (timestamp - tenMinuteAxis.xMinTs) /
+          Math.max(1, tenMinuteAxis.xMaxTs - tenMinuteAxis.xMinTs);
         return padLeft + ratio * plotW;
       };
 
       const getX = (index: number) => {
         if (chartData.length === 0) return padLeft + plotW / 2;
+        if (compressFlat) {
+          return compressedAxis.xCoords[index] ?? padLeft + plotW / 2;
+        }
         return getXByTs(chartData[index].timestamp);
       };
+
+      const renderedTicks = compressFlat
+        ? compressedAxis.xTicks
+        : tenMinuteAxis.xTicks.map((tick) => ({
+            x: getXByTs(tick.timestamp),
+            label: tick.label,
+            key: String(tick.timestamp),
+          }));
+      const compressedRanges = compressFlat ? compressedAxis.compressedRanges : [];
 
       const getY = (value: number) => {
         const ratio = (value - yMin) / Math.max(1, yMax - yMin);
@@ -268,6 +326,19 @@ export const ScoreTrendChart = clientEntry(
             </div>
 
             <div className="sh-chart-controls">
+              <button
+                type="button"
+                className={`sh-zoom-btn ${compressFlat ? "is-on" : ""}`}
+                title="変動がない長い時間帯を詰めて見やすくします"
+                mix={on("click", () => {
+                  compressFlat = !compressFlat;
+                  hoveredIndex = null;
+                  handle.update();
+                })}
+              >
+                {compressFlat ? "空白省略: ON" : "実時間"}
+              </button>
+
               <button
                 type="button"
                 className={`sh-zoom-btn ${zoomYAxis ? "is-on" : ""}`}
@@ -452,6 +523,7 @@ export const ScoreTrendChart = clientEntry(
             ) : (
               <div className="sh-chart-svg-shell">
                 <svg
+                  key={`${compressFlat ? "compressed" : "realtime"}-${timeWindow}`}
                   className="sh-chart-svg"
                   viewBox={`0 0 ${width} ${height}`}
                   role="img"
@@ -490,6 +562,41 @@ export const ScoreTrendChart = clientEntry(
                     );
                   })}
 
+                  {/* Compressed Flat Intervals */}
+                  {compressedRanges.map((range) => {
+                    const midX = (range.xStart + range.xEnd) / 2;
+                    return (
+                      <g key={`${range.startIdx}-${range.endIdx}`} aria-hidden="true">
+                        <rect
+                          x={range.xStart}
+                          y={padTop}
+                          width={Math.max(2, range.xEnd - range.xStart)}
+                          height={plotH}
+                          fill="rgba(148, 163, 184, 0.12)"
+                        />
+                        <line
+                          x1={midX}
+                          y1={padTop}
+                          x2={midX}
+                          y2={padTop + plotH}
+                          stroke="#94a3b8"
+                          strokeOpacity="0.45"
+                          strokeDasharray="2 4"
+                          strokeWidth="1"
+                        />
+                        <text
+                          x={midX}
+                          y={padTop + 12}
+                          textAnchor="middle"
+                          fontSize="10"
+                          className="sh-chart-axis-text"
+                        >
+                          ⋯
+                        </text>
+                      </g>
+                    );
+                  })}
+
                   {/* X Axis Baseline & Labels */}
                   <line
                     x1={padLeft}
@@ -499,30 +606,27 @@ export const ScoreTrendChart = clientEntry(
                     className="sh-chart-axis-line"
                     strokeWidth="1"
                   />
-                  {xTicks.map((tick) => {
-                    const x = getXByTs(tick.timestamp);
-                    return (
-                      <g key={tick.timestamp}>
-                        <line
-                          x1={x}
-                          y1={padTop + plotH}
-                          x2={x}
-                          y2={padTop + plotH + 4}
-                          className="sh-chart-axis-line"
-                          strokeWidth="1"
-                        />
-                        <text
-                          x={x}
-                          y={height - 12}
-                          textAnchor="middle"
-                          fontSize="11"
-                          className="sh-chart-axis-text"
-                        >
-                          {tick.label}
-                        </text>
-                      </g>
-                    );
-                  })}
+                  {renderedTicks.map((tick) => (
+                    <g key={tick.key}>
+                      <line
+                        x1={tick.x}
+                        y1={padTop + plotH}
+                        x2={tick.x}
+                        y2={padTop + plotH + 4}
+                        className="sh-chart-axis-line"
+                        strokeWidth="1"
+                      />
+                      <text
+                        x={tick.x}
+                        y={height - 12}
+                        textAnchor="middle"
+                        fontSize="11"
+                        className="sh-chart-axis-text"
+                      >
+                        {tick.label}
+                      </text>
+                    </g>
+                  ))}
 
                   {/* Hover Guide Line */}
                   {safeHoveredIndex !== null && (

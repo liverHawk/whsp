@@ -28,6 +28,17 @@ export function formatJST(timestamp: number): string {
   });
 }
 
+export function formatJSTDateTimeShort(timestamp: number): string {
+  return new Date(timestamp).toLocaleString("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
 export function shortenName(name: string): string {
   return name.replace(/（.*）|\(.*?\)/g, "").trim();
 }
@@ -45,7 +56,7 @@ export interface TenMinuteAxis {
 
 export function computeTenMinuteAxis(
   timestamps: readonly number[],
-  maxLabels = 9,
+  maxLabels = 7,
 ): TenMinuteAxis {
   if (timestamps.length === 0) {
     return { xMinTs: 0, xMaxTs: TEN_MINUTES_MS, xTicks: [] };
@@ -68,7 +79,7 @@ export function computeTenMinuteAxis(
   const xTicks: Array<{ timestamp: number; label: string }> = [];
   for (let i = 0; i < allTicks.length; i += step) {
     const ts = allTicks[i];
-    xTicks.push({ timestamp: ts, label: formatJST(ts) });
+    xTicks.push({ timestamp: ts, label: formatJSTDateTimeShort(ts) });
   }
 
   const lastTickTs = allTicks[allTicks.length - 1];
@@ -78,7 +89,7 @@ export function computeTenMinuteAxis(
     if (prevTick && xTicks.length > 1 && lastTickTs - prevTick.timestamp < minGapMs) {
       xTicks.pop();
     }
-    xTicks.push({ timestamp: lastTickTs, label: formatJST(lastTickTs) });
+    xTicks.push({ timestamp: lastTickTs, label: formatJSTDateTimeShort(lastTickTs) });
   }
 
   return { xMinTs, xMaxTs, xTicks };
@@ -96,4 +107,120 @@ export function shouldShowPlotDot(
 
 export function shouldFlipTooltipRight(x: number, padLeft: number, plotW: number): boolean {
   return x > padLeft + plotW * 0.62;
+}
+
+export interface CompressedAxisPoint {
+  readonly timestamp: number;
+  readonly label: string;
+  readonly scores: Readonly<Record<number, number>>;
+}
+
+export interface CompressedRange {
+  readonly startIdx: number;
+  readonly endIdx: number;
+  readonly xStart: number;
+  readonly xEnd: number;
+  readonly minutes: number;
+}
+
+export interface CompressedAxis {
+  readonly xCoords: readonly number[];
+  readonly xTicks: readonly { readonly x: number; readonly label: string; readonly key: string }[];
+  readonly compressedRanges: readonly CompressedRange[];
+}
+
+function isCompressedGap(dtMs: number, flatThresholdMs: number): boolean {
+  return dtMs > flatThresholdMs;
+}
+
+export function buildCompressedAxis(
+  points: readonly CompressedAxisPoint[],
+  _selectedRoomIds: readonly number[],
+  padLeft: number,
+  plotW: number,
+  flatThresholdMs = TEN_MINUTES_MS,
+): CompressedAxis {
+  if (points.length === 0) {
+    return { xCoords: [], xTicks: [], compressedRanges: [] };
+  }
+  if (points.length === 1) {
+    const x = padLeft + plotW / 2;
+    return {
+      xCoords: [x],
+      xTicks: [{ x, label: points[0].label, key: `0-${points[0].timestamp}` }],
+      compressedRanges: [],
+    };
+  }
+
+  const weights: number[] = [];
+  const compressedMeta: Array<{ idx: number; minutes: number }> = [];
+  const compressedWeight = flatThresholdMs * 0.6;
+
+  for (let i = 1; i < points.length; i++) {
+    const dt = Math.max(0, points[i].timestamp - points[i - 1].timestamp);
+    // Snapshots are only saved when scores change, so any gap > threshold represents idle time.
+    if (isCompressedGap(dt, flatThresholdMs)) {
+      weights.push(compressedWeight);
+      compressedMeta.push({ idx: i, minutes: Math.round(dt / 60_000) });
+    } else {
+      weights.push(Math.max(dt, 60_000));
+    }
+  }
+
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0) || 1;
+  const xCoords: number[] = [padLeft];
+  let acc = 0;
+  for (const w of weights) {
+    acc += w;
+    xCoords.push(padLeft + (acc / totalWeight) * plotW);
+  }
+
+  const compressedRanges: CompressedRange[] = compressedMeta.map(({ idx, minutes }) => ({
+    startIdx: idx - 1,
+    endIdx: idx,
+    xStart: xCoords[idx - 1],
+    xEnd: xCoords[idx],
+    minutes,
+  }));
+
+  // Choose readable, non-overlapping tick labels (never overlap the last tick either).
+  const minGapPx = 92;
+  const lastIdx = points.length - 1;
+  const lastX = xCoords[lastIdx];
+
+  const priorityIndices = new Set<number>([0, lastIdx]);
+  for (const range of compressedRanges) {
+    priorityIndices.add(range.startIdx);
+    priorityIndices.add(range.endIdx);
+  }
+
+  const candidateIndices: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    if (priorityIndices.has(i)) candidateIndices.push(i);
+  }
+  for (let i = 1; i < lastIdx; i++) {
+    if (!priorityIndices.has(i)) candidateIndices.push(i);
+  }
+
+  const picked: Array<{ x: number; label: string; key: string; idx: number }> = [];
+  const tryPick = (idx: number) => {
+    const x = xCoords[idx];
+    if (picked.some((t) => Math.abs(t.x - x) < minGapPx)) return;
+    picked.push({ x, label: points[idx].label, key: `${idx}-${points[idx].timestamp}`, idx });
+  };
+
+  // Always reserve the start and end labels first so they never collide.
+  tryPick(0);
+  tryPick(lastIdx);
+  for (const idx of candidateIndices) {
+    if (idx === 0 || idx === lastIdx) continue;
+    tryPick(idx);
+  }
+  picked.sort((a, b) => a.x - b.x);
+
+  return {
+    xCoords,
+    xTicks: picked.map(({ x, label, key }) => ({ x, label, key })),
+    compressedRanges,
+  };
 }

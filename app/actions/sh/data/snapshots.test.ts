@@ -61,10 +61,10 @@ describe("snapshots (SQLite in-memory)", () => {
     }
   });
 
-  it("skips duplicate inserts when scores are unchanged and inserts when changed", async () => {
+  it("skips duplicate inserts when scores are unchanged, updates last_checked_at, and inserts when changed", async () => {
     const first = await saveSnapshot("1381", makeRanking(1000), 1_000);
-    const dup = await saveSnapshot("1381", makeRanking(1000), 2_000);
-    const changed = await saveSnapshot("1381", makeRanking(1500), 3_000);
+    const dup = await saveSnapshot("1381", makeRanking(1000), 181_000);
+    const changed = await saveSnapshot("1381", makeRanking(1500), 241_000);
 
     assert.equal(first, true);
     assert.equal(dup, false);
@@ -73,8 +73,12 @@ describe("snapshots (SQLite in-memory)", () => {
     const history = await getScoreHistory("1381");
     assert.equal(history.length, 2);
     assert.equal(history[0].timestamp, 1_000);
+    assert.equal(history[0].lastCheckedTimestamp, 181_000);
+    assert.equal(history[0].unchangedMinutes, 3);
     assert.equal(history[0].scores["513585"], 1000);
-    assert.equal(history[1].timestamp, 3_000);
+    assert.equal(history[1].timestamp, 241_000);
+    assert.equal(history[1].lastCheckedTimestamp, 241_000);
+    assert.equal(history[1].unchangedMinutes, 1);
     assert.equal(history[1].scores["513585"], 1500);
   });
 

@@ -2,6 +2,7 @@ import * as assert from "remix/assert";
 import { describe, it } from "remix/test";
 
 import {
+  buildCompressedAxis,
   computeTenMinuteAxis,
   resolveRoomColor,
   ROOM_COLORS,
@@ -22,7 +23,7 @@ describe("scoreTrendUtils", () => {
     assert.equal(single.xMaxTs, exactBoundary + TEN_MINUTES_MS);
     assert.deepEqual(
       single.xTicks.map((t) => t.label),
-      ["21:00", "21:10"],
+      ["12/21 21:00", "12/21 21:10"],
     );
 
     // Spanning across multiple 10-minute intervals
@@ -31,7 +32,7 @@ describe("scoreTrendUtils", () => {
     const multi = computeTenMinuteAxis([start, end]);
     assert.deepEqual(
       multi.xTicks.map((t) => t.label),
-      ["21:00", "21:10", "21:20", "21:30", "21:40", "21:50"],
+      ["12/21 21:00", "12/21 21:10", "12/21 21:20", "12/21 21:30", "12/21 21:40", "12/21 21:50"],
     );
   });
 
@@ -41,15 +42,15 @@ describe("scoreTrendUtils", () => {
     const rollover = computeTenMinuteAxis([beforeMidnight, afterMidnight]);
     assert.deepEqual(
       rollover.xTicks.map((t) => t.label),
-      ["23:50", "00:00", "00:10"],
+      ["12/21 23:50", "12/22 00:00", "12/22 00:10"],
     );
 
     // 3 hours -> 19 ten-minute boundaries -> thinned to <= 10 ticks, always including last tick
     const longStart = Date.parse("2026-12-21T18:00:00+09:00");
     const longEnd = Date.parse("2026-12-21T21:00:00+09:00");
     const thinned = computeTenMinuteAxis([longStart, longEnd], 9);
-    assert.equal(thinned.xTicks[0].label, "18:00");
-    assert.equal(thinned.xTicks[thinned.xTicks.length - 1].label, "21:00");
+    assert.equal(thinned.xTicks[0].label, "12/21 18:00");
+    assert.equal(thinned.xTicks[thinned.xTicks.length - 1].label, "12/21 21:00");
     assert.ok(thinned.xTicks.length <= 10);
     for (const tick of thinned.xTicks) {
       assert.equal(tick.timestamp % TEN_MINUTES_MS, 0);
@@ -59,8 +60,8 @@ describe("scoreTrendUtils", () => {
     const overnightStart = Date.parse("2026-12-21T21:50:00+09:00");
     const overnightEnd = Date.parse("2026-12-22T07:20:00+09:00");
     const overnight = computeTenMinuteAxis([overnightStart, overnightEnd], 9);
-    assert.equal(overnight.xTicks[0].label, "21:50");
-    assert.equal(overnight.xTicks[overnight.xTicks.length - 1].label, "07:20");
+    assert.equal(overnight.xTicks[0].label, "12/21 21:50");
+    assert.equal(overnight.xTicks[overnight.xTicks.length - 1].label, "12/22 07:20");
     for (let i = 1; i < overnight.xTicks.length; i++) {
       const gap = overnight.xTicks[i].timestamp - overnight.xTicks[i - 1].timestamp;
       assert.ok(gap >= 30 * 60 * 1000, `Expected gap >= 30m, got ${gap / 60_000}m`);
@@ -96,5 +97,30 @@ describe("scoreTrendUtils", () => {
     assert.equal(shouldFlipTooltipRight(padLeft + plotW * 0.5, padLeft, plotW), false);
     assert.equal(shouldFlipTooltipRight(padLeft + plotW * 0.62, padLeft, plotW), false);
     assert.equal(shouldFlipTooltipRight(padLeft + plotW * 0.63, padLeft, plotW), true);
+  });
+
+  it("compresses long idle gaps even when the score jumps after the gap", () => {
+    const t0 = Date.parse("2026-12-22T10:00:00+09:00");
+    const points = [
+      { timestamp: t0, label: "10:00", scores: { 1: 100 } },
+      // 5 hours with no recorded changes, followed by a jump at 15:00
+      { timestamp: t0 + 5 * 60 * 60 * 1000, label: "15:00", scores: { 1: 300 } },
+      // 10 minutes with active change
+      { timestamp: t0 + 5 * 60 * 60 * 1000 + 10 * 60 * 1000, label: "15:10", scores: { 1: 500 } },
+      // another 10 minutes with active change
+      { timestamp: t0 + 5 * 60 * 60 * 1000 + 20 * 60 * 1000, label: "15:20", scores: { 1: 900 } },
+    ];
+
+    const axis = buildCompressedAxis(points, [1], 58, 780);
+    assert.equal(axis.compressedRanges.length, 1);
+    assert.equal(axis.compressedRanges[0].startIdx, 0);
+    assert.equal(axis.compressedRanges[0].endIdx, 1);
+    assert.equal(axis.compressedRanges[0].minutes, 300);
+
+    const flatWidth = axis.xCoords[1] - axis.xCoords[0];
+    const activeWidth = axis.xCoords[3] - axis.xCoords[1];
+    assert.ok(activeWidth > flatWidth * 2);
+    assert.equal(axis.xCoords[0], 58);
+    assert.equal(Math.round(axis.xCoords[3]), 58 + 780);
   });
 });

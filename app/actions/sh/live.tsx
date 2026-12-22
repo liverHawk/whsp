@@ -53,8 +53,11 @@ export function LivePage(
     const currentUnchangedMinutes = lastSnapshot
       ? Math.max(1, Math.floor((fetchedAt - lastSnapshot.timestamp) / 60_000))
       : 1;
+    const lastAnchorTs = lastSnapshot
+      ? Math.max(lastSnapshot.timestamp, lastSnapshot.lastCheckedTimestamp ?? lastSnapshot.timestamp)
+      : 0;
     const chartHistory: readonly ScoreHistorySnapshot[] =
-      lastSnapshot && fetchedAt > lastSnapshot.timestamp
+      lastSnapshot && fetchedAt > lastAnchorTs + 60_000
         ? [
             ...history,
             {
