@@ -21,6 +21,7 @@ export interface ScoreTrendChartProps {
   rankingList: readonly ScoreTrendRankingItem[];
   lastUpdatedLabel: string;
   currentUnchangedMinutes?: number;
+  changePointCount?: number;
   isFinalResult?: boolean;
 }
 
@@ -56,6 +57,7 @@ export const ScoreTrendChart = clientEntry(
         rankingList,
         lastUpdatedLabel,
         currentUnchangedMinutes = 1,
+        changePointCount,
         isFinalResult = true,
       } = handle.props;
 
@@ -244,7 +246,7 @@ export const ScoreTrendChart = clientEntry(
                 <div className="sh-chart-meta">
                   <span className="sh-chart-meta-pill">現在同一スコア継続: {unchangedMin}分間</span>
                   <span className="sh-dot-sep">•</span>
-                  <span>変動ポイント数: {history.length} 箇所</span>
+                  <span>変動ポイント数: {changePointCount ?? history.length} 箇所</span>
                   <span className="sh-dot-sep">•</span>
                   <span>最新確認: {lastUpdatedLabel}</span>
                 </div>

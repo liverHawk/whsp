@@ -72,7 +72,12 @@ export function computeTenMinuteAxis(
   }
 
   const lastTickTs = allTicks[allTicks.length - 1];
-  if (xTicks[xTicks.length - 1]?.timestamp !== lastTickTs) {
+  const prevTick = xTicks[xTicks.length - 1];
+  if (prevTick?.timestamp !== lastTickTs) {
+    const minGapMs = step * TEN_MINUTES_MS * 0.5;
+    if (prevTick && xTicks.length > 1 && lastTickTs - prevTick.timestamp < minGapMs) {
+      xTicks.pop();
+    }
     xTicks.push({ timestamp: lastTickTs, label: formatJST(lastTickTs) });
   }
 

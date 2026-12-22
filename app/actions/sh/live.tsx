@@ -49,6 +49,21 @@ export function LivePage(
     const fetchedAtLabel = formatJstDateTime(fetchedAt);
     const lastUpdatedLabel = formatJstTime(fetchedAt);
     const pageTitle = `${event.title}（${event.label}）`;
+    const lastSnapshot = history[history.length - 1];
+    const currentUnchangedMinutes = lastSnapshot
+      ? Math.max(1, Math.floor((fetchedAt - lastSnapshot.timestamp) / 60_000))
+      : 1;
+    const chartHistory: readonly ScoreHistorySnapshot[] =
+      lastSnapshot && fetchedAt > lastSnapshot.timestamp
+        ? [
+            ...history,
+            {
+              timestamp: fetchedAt,
+              scores: lastSnapshot.scores,
+              unchangedMinutes: currentUnchangedMinutes,
+            },
+          ]
+        : history;
 
     return (
       <Document
@@ -109,7 +124,7 @@ export function LivePage(
             <ResultPanel ranking={ranking} isLive />
 
             <ScoreTrendChart
-              history={history}
+              history={chartHistory}
               rankingList={ranking.map((item) => ({
                 room_id: item.room_id,
                 rank: item.rank,
@@ -117,6 +132,8 @@ export function LivePage(
                 room: { name: item.room.name },
               }))}
               lastUpdatedLabel={lastUpdatedLabel}
+              currentUnchangedMinutes={currentUnchangedMinutes}
+              changePointCount={history.length}
               isFinalResult={false}
             />
 

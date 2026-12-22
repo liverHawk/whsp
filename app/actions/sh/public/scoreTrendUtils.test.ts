@@ -54,6 +54,17 @@ describe("scoreTrendUtils", () => {
     for (const tick of thinned.xTicks) {
       assert.equal(tick.timestamp % TEN_MINUTES_MS, 0);
     }
+
+    // 21:50 -> 07:20 (58 ten-minute ticks, step = 7) would otherwise place 07:10 and 07:20 right next to each other
+    const overnightStart = Date.parse("2026-12-21T21:50:00+09:00");
+    const overnightEnd = Date.parse("2026-12-22T07:20:00+09:00");
+    const overnight = computeTenMinuteAxis([overnightStart, overnightEnd], 9);
+    assert.equal(overnight.xTicks[0].label, "21:50");
+    assert.equal(overnight.xTicks[overnight.xTicks.length - 1].label, "07:20");
+    for (let i = 1; i < overnight.xTicks.length; i++) {
+      const gap = overnight.xTicks[i].timestamp - overnight.xTicks[i - 1].timestamp;
+      assert.ok(gap >= 30 * 60 * 1000, `Expected gap >= 30m, got ${gap / 60_000}m`);
+    }
   });
 
   it("shows dots only at endpoints, score changes, or hover", () => {
