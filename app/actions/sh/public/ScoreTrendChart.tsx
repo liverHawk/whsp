@@ -26,7 +26,7 @@ export interface ScoreTrendChartProps {
   isFinalResult?: boolean;
 }
 
-type TimeWindow = "all" | "15m" | "30m" | "60m";
+type TimeWindow = "all" | "24h" | "12h" | "1h";
 
 interface ChartPoint {
   time: string;
@@ -85,11 +85,11 @@ export function ScoreTrendChartView(handle: Handle<ScoreTrendChartProps>) {
         sortedHistory.length > 0 ? sortedHistory[sortedHistory.length - 1].timestamp : Date.now();
 
       let windowSnapshots = sortedHistory;
-      if (timeWindow === "15m") {
-        windowSnapshots = sortedHistory.filter((p) => anchorTs - p.timestamp <= 15 * 60 * 1000);
-      } else if (timeWindow === "30m") {
-        windowSnapshots = sortedHistory.filter((p) => anchorTs - p.timestamp <= 30 * 60 * 1000);
-      } else if (timeWindow === "60m") {
+      if (timeWindow === "24h") {
+        windowSnapshots = sortedHistory.filter((p) => anchorTs - p.timestamp <= 24 * 60 * 60 * 1000);
+      } else if (timeWindow === "12h") {
+        windowSnapshots = sortedHistory.filter((p) => anchorTs - p.timestamp <= 12 * 60 * 60 * 1000);
+      } else if (timeWindow === "1h") {
         windowSnapshots = sortedHistory.filter((p) => anchorTs - p.timestamp <= 60 * 60 * 1000);
       }
       if (windowSnapshots.length === 0 && sortedHistory.length > 0) {
@@ -365,10 +365,10 @@ export function ScoreTrendChartView(handle: Handle<ScoreTrendChartProps>) {
                 <span className="sh-window-label">期間:</span>
                 {(
                   [
-                    ["all", "すべて"],
-                    ["15m", "直近15分"],
-                    ["30m", "直近30分"],
-                    ["60m", "直近1時間"],
+                    ["all", "all"],
+                    ["24h", "24h"],
+                    ["12h", "12h"],
+                    ["1h", "1h"],
                   ] as const
                 ).map(([win, label]) => (
                   <button
